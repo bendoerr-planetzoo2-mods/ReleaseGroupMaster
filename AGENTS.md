@@ -1,0 +1,72 @@
+# Agent guide: Release Group Master
+
+Read this first. Updated: 2026-12-21.
+
+## 1. Bottom line
+
+1.1. Release Group Master (RGM) is a Planet Zoo 2 mod, loaded through BEAST. It plans and makes release groups from the animals in storage, and releases the finished ones into a wildlife reserve. Spec: `docs/2026-12-21 Release Group Master spec.md`. Build plan: `docs/2026-12-21 Release Group Master release 1 plan.md`. Work the plan's steps in order; each step is one PR.
+
+1.2. Sister repos: `bendoerr/BEAST` (the loader), `bendoerr/TradeCenterMaster` (the look, the gene score), `bendoerr/ZooBreedingMaster` (park pages, work in a running park). Read them and copy from them; never change them from here.
+
+1.3. If the code or the game contradicts a step, stop, record the deviation and its reason in the plan's section 9, then continue.
+
+## 2. Rules
+
+2.1. Never write to the game install or the Saves folder, except installing a mod into `<install>\Win64\ovldata\<Mod>`, only while the game is closed, after copying the saves and backing up the mods already there.
+
+2.2. Never commit game files, text extracted from the game, or the table of the game's release group limits. Tests use made-up group types; the real table is read from outside the repo (plan 3.9).
+
+2.3. Branches and PRs; squash merges; never push to `main` or tags. Commit with the global git identity; commits are GPG-signed. Never override the identity or skip signing.
+
+2.4. Line endings: LF (`.gitattributes`).
+
+2.5. Docs: NATO style. Bottom line first, numbered paragraphs, tables. Grade facts **proven** (seen in game), **offline** (read from game files or tested outside the game) or **guess**.
+
+2.6. Code comments are short and plain: what a reader needs to know, with no plan, spec or session codes.
+
+2.7. Do not change Windows security settings; the owner sets them.
+
+2.8. **Actions run on their button's click:** no second click, no confirm dialog. The check marks and the cart are the player's check (spec 3.7, 4.2). A reviewer who thinks an action needs a confirm raises it as a question to the owner, not a change.
+
+2.9. **The look follows the game.** RGM's pages follow BEAST's `DESIGN.md`: the game's own colors, sizes, icons, words and controls, with BEAST's shared classes (`fieldkit.css`). A departure from the game needs the owner's explicit approval; review advice is not approval.
+
+2.10. Commit subjects and PR titles are for readers who have never seen the plan. GitHub makes the PR title the commit subject on `main`, so write both the same way:
+
+| Rule | Detail |
+|---|---|
+| Say what it does | Imperative, capitalized, no full stop, no scope or prefix |
+| Start with a gitmoji | The emoji itself, not its shortcode |
+| Plain words | No plan, spec, session or step codes. Mods by their full names |
+| Short | At most 72 characters, not counting the gitmoji but counting the PR number GitHub adds |
+| Attribution | No "Co-Authored-By" or "Generated with" lines, in commits or PRs |
+
+## 3. Environment
+
+| Item | Path |
+|---|---|
+| Game install | `D:\SteamLibrary\steamapps\common\Planet Zoo 2` |
+| Mods folder | `<install>\Win64\ovldata` |
+| cobra-tools and its Python | `C:\Users\Rowl\Projects\Helix\cache\tools` (`cobra-tools`, `venv`) |
+| Lua 5.3.6 | cobra-tools' `modules\formats\utils\luadec\lua.exe` (and `luac.exe`) |
+| BEAST checkout (`BEAST`) | `C:\Users\Rowl\Projects\BEAST` |
+| Session findings, the limits table, the optimizer's bench | `C:\Users\Rowl\Projects\Helix\cache\rgm-probe` (never committed) |
+
+## 4. Commands
+
+| Task | Command (from this repo's root unless said) |
+|---|---|
+| Build the pack | from a BEAST checkout: `<venv python> tools\build_pack.py --cobra-tools <cobra-tools> --python <venv python> --src <ReleaseGroupMaster>\pack\ReleaseGroupMaster --out <scratch>` |
+| Lua tests | `BEAST=<BEAST checkout> lua tests/lua/test_<name>.lua`. Without `BEAST`, `test_beast.lua` is skipped and says so |
+| Global names | `python tools/check_globals.py --luac <luac> pack/ReleaseGroupMaster/Main/*.lua`; its own test: `python tests/test_check_globals.py <luac>` |
+| Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"` (once there is page code) |
+
+4.1. GitHub's checks fail on the private repos for now, for billing reasons. Run every suite locally and say so in the PR.
+
+## 5. Layout
+
+| Path | What |
+|---|---|
+| `pack/ReleaseGroupMaster/Main/database.releasegroupmasterluadatabase.lua` | Tells BEAST about the mod (`AddBEASTMod`) |
+| `tests/lua/` | Lua tests |
+| `tests/` | Node tests (`*.test.mjs`) and the global-name check's own test |
+| `tools/` | The global-name check |

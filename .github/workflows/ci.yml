@@ -1,0 +1,99 @@
+name: CI
+
+# Lua 5.3: compile, the global-name check and the tests, with BEAST's own code. Node 22 and 24: the page code.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# PRs share one group per ref and cancel superseded runs. Every other run (push to main,
+# manual dispatch) gets a group of its own sha, so no commit goes untested.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lua:
+    name: Lua 5.3 (compile + offline tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The mod's registration is tested against BEAST's own code. Move the commit forward when
+      # Release Group Master uses something newer.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: bendoerr/BEAST
+          ref: 31d0347f1beff02c6f970f3e0802ac0eef033404
+          path: beast
+          persist-credentials: false
+
+      # The game's Lua is 5.3 (cobra-tools bundles luac 5.3.6; Ubuntu 24.04 ships 5.3.6).
+      - name: Install Lua 5.3
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.3
+          lua5.3 -v
+
+      # The game drops a pack whose Lua does not compile, silently, so every tracked Lua file must parse.
+      - name: Compile every Lua file
+        run: |
+          git ls-files -z '*.lua' | xargs -0 -n1 luac5.3 -p
+          echo "compiled $(git ls-files '*.lua' | wc -l) file(s)"
+
+      # luac -p accepts any global name, but in the game a name not taken before module(...) is nil.
+      # The check's own test plants one first, so it is seen to fail.
+      - name: Global names
+        run: |
+          python3 tests/test_check_globals.py luac5.3
+          python3 tools/check_globals.py --luac luac5.3 $(git ls-files 'pack/*/Main/*.lua')
+
+      # Each test runs from the repo's root
+      - name: Lua tests
+        env:
+          BEAST: ${{ github.workspace }}/beast
+        run: |
+          n=$(git ls-files 'tests/lua/test_*.lua' | wc -l)
+          echo "Lua test files: $n"
+          test "$n" -gt 0
+          failed=0
+          for f in tests/lua/test_*.lua; do
+            echo "::group::$f"
+            if lua5.3 "$f"; then echo "ok $f"; else echo "::error file=$f::$f failed (rc=$?)"; failed=$((failed + 1)); fi
+            echo "::endgroup::"
+          done
+          echo "failed suites: $failed"
+          test "$failed" -eq 0
+
+  node:
+    name: Page code (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      # `node --test` passes when it finds no tests, so once there is page code, no tests is a failure.
+      # The quotes around the glob are needed: `node --test tests/` fails on Node 24.
+      - run: |
+          code=$(git ls-files 'pack/*.js' | wc -l)
+          n=$(git ls-files 'tests/*.test.mjs' | wc -l)
+          echo "page code files: $code; page test files: $n"
+          if [ "$code" -eq 0 ] && [ "$n" -eq 0 ]; then echo "no page code yet"; exit 0; fi
+          test "$n" -gt 0
+          node --test "tests/**/*.test.mjs"
