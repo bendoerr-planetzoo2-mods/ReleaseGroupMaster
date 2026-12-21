@@ -1,6 +1,6 @@
 # Release Group Master: spec (2026-12-21)
 
-Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) and the research in section 13. No choice is open.
+Status: draft 6: what the release 1 plan's reading of the code changed: the autosave after a run (4.2a), how the button knows a reserve (2.2), where the park engine runs (5.2), and reading animals by ID (3.4a). Draft 5 was: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) and the research in section 13. No choice is open.
 
 ## 1. Bottom line
 
@@ -25,7 +25,7 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 
 2.1. **Group Planner:** a button in the header of the Release Groups tab, a copy of the header's own round button, as TCM's desk buttons are on the Storage and Trading tabs.
 
-2.2. **Reserve Release:** a button in the reserve's left toolbar, where ZBM's button sits in a zoo. It shows only in a reserve. Read from the park's mode loop, the wild-territory API names the reserve's wild area (`career_wild_06`, S1). How a zoo answers wasn't tested; the game itself tells the two apart with `IsWildTerritoryCreationEnabled()` (offline, `editors.wildterritory.releasegroupstoragemode.lua`).
+2.2. **Reserve Release:** a button in the reserve's left toolbar, where ZBM's button sits in a zoo. It shows only in a reserve, by the HUD's own flag, `releaseToWildHUD`, which the game sets from the park's setting (offline, `windows.mainhud.lua`).
 
 2.3. Both need an online Franchise: forming and releasing go through the game's servers (S1: server answers and refusals came back for both).
 
@@ -58,7 +58,7 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 | Tagged Keep in Storage (`storageTag` 4) | The player marked it to stay. Releasing the most animals can otherwise take a whole herd, its best included | TCM `deskrows.js` |
 | In a pending group already | Owned by that group | S1 3.8 |
 
-3.4a. **Matching storage to the release dialog:** a Storage row has vitality (`size` in the data), the listing timer and the storage tag, but numbers its animals by position. The release dialog has the permanent ID, without vitality, listing or tag. RGM joins them by species, name, sex, longevity, fertility and immunity. In S2 that was unique for all but one pair of 222 animals. When rows can't be told apart, RGM leaves them all out if any is listed or tagged Keep.
+3.4a. **Matching storage to the release dialog:** a Storage row has vitality (`size` in the data), the listing timer and the storage tag, but numbers its animals by position. The release dialog has the permanent ID, without vitality, listing or tag. RGM joins them by species, name, sex, longevity, fertility and immunity. In S2 that was unique for all but one pair of 222 animals. When rows can't be told apart, RGM leaves them all out if any is listed or tagged Keep. Reading each animal by its permanent ID would make this matching unnecessary: Zoo Breeding Master does it in a zoo, and session S4 tries it in the hub.
 
 3.5. **What a group must meet,** per species and type:
 
@@ -144,6 +144,8 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 
 4.2. **Release** releases the checked groups one after another through the park engine (5.2). Each row ends "Released" with the reward the server sent (`CommittedGroupRewardCC`), or the reason it stopped. Stop ends the run after the group in progress.
 
+4.2a. **Saving:** when a run without the cutscene ends, stopped or not, RGM asks the game for its own autosave if anything was released. The cutscene does the same by itself (offline). Without it, a game closed before the next save loses the released animals, because the server has already taken the group.
+
 4.3. **The game's two ways to release,** both proven in S1:
 
 | Way | Used | Time per group | Reward | What the player sees |
@@ -171,13 +173,14 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 
 5.1a. Each step waits for the game's answer, never a fixed time. BEAST's global action pause (TCM spec 8.2) comes between groups.
 
-5.2. **Park engine** (Lua; it runs only from a `before` hook on `GameHelpers.ModeHelper.Advance`, because a page event in a park reaches the hub's world: the HUD's handler fails there and the server refuses the bare call, code 13; S1 3.15, 3.16):
+5.2. **Park engine** (Lua; it runs on BEAST's park tick, and the page's events only queue work. A hub page's event reaches the hub's world, even in a park: the HUD's handler fails there and the server refuses the bare call, code 13. A `before` hook on `GameHelpers.ModeHelper.Advance` is proven to work, and is the way back if the tick isn't; S1 3.15, 3.16):
 
 | Step | Call | Ends when |
 |---|---|---|
-| Release | `RequestReleaseCommittedGroup(groupGUID)`; with "Play release cutscene" on, the HUD's `_ReleaseGroupToWild(groupGUID)` | The server's `CommittedGroupReleased` and the territory's spawn (0.3–0.8 s, S1 3.11) |
+| Release | `RequestReleaseCommittedGroup(groupGUID)`; with "Play release cutscene" on, the game's own queue, `SetQueuedReleaseGroup(groupGUID)`, which the HUD releases from | The server's `CommittedGroupReleased` and the territory's spawn (0.3–0.8 s, S1 3.11) |
 | Cutscene | Only with the setting on | The cutscene mode exits (about 15 s; less with Skip) |
-| Next | The next group | |
+| Next | The next group, after BEAST's action pause | |
+| End | The game's autosave (4.2a) | |
 
 5.2a. One release at a time: the HUD ignores a release asked for while its cutscene runs (`_IsReleaseToWildInProgress`, offline). Releases chain: a second can start from the follow camera that follows a release (S1 3.14).
 
@@ -188,7 +191,7 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 | Fact | Grade |
 |---|---|
 | Every hub action works by calling the Release Groups screen's own methods from a page event | Proven |
-| Park releases work only from the park's mode loop; from a page event they fail | Proven |
+| Park releases work from the park's mode loop; from a hub page's event they fail | Proven |
 | A listed member blocks finalizing (server code 5) | Proven (one animal, twice) |
 | An edit starts from the saved state | Proven |
 | The data the Planner needs: `groups`, `selectedGroup`, `createGroupData`, `editGroupData` (L, F, I and genetic diversity; no vitality or size) | Proven |
@@ -208,7 +211,8 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 | E4 settings | Play release cutscene (4.3a) | Built |
 | E7 server errors | Finalize and release refusals (codes 5, 13) | Built |
 | E8 component hooks | The Release Groups header button; the reserve's left-toolbar button | Built |
-| Hooks (phase 2) | `GameHelpers.ModeHelper.Advance` (park engine); the Release Groups screen's methods (to know it's open) | Built |
+| Hooks (phase 2) | The Release Groups screen's methods (to know it's open); the cutscene's end | Built |
+| Park ticks | The park engine | Built (ZBM moves animals on them) |
 | The global action pause | Between groups | Built (TCM spec 8.2) |
 
 ## 8. Stored data
@@ -247,6 +251,7 @@ Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is buil
 | k | Form | Finalizes each group. A group that fails is deleted, and its row says why |
 | l | Animals tagged Keep | Left out of every plan (3.4) |
 | m | What is built first | Reserve Release, then the Group Planner |
+| n | Saving after a run of instant releases | RGM asks the game for its own autosave, once a run (4.2a) |
 
 12.2. Nothing is open.
 
