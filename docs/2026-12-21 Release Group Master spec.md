@@ -1,6 +1,6 @@
 # Release Group Master: spec (2026-12-21)
 
-Status: draft 6: what the release 1 plan's reading of the code changed: the autosave after a run (4.2a), how the button knows a reserve (2.2), where the park engine runs (5.2), and reading animals by ID (3.4a). Draft 5 was: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) and the research in section 13. One choice is open (12.2).
+Status: draft 6: what the release 1 plan's reading of the code changed: the autosave after a run (4.2a), how the button knows a reserve (2.2), where the park engine runs (5.2), and reading animals by ID (3.4a). Draft 5 was: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) and the research in section 13. No choice is open.
 
 ## 1. Bottom line
 
@@ -251,8 +251,9 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 | k | Form | Finalizes each group. A group that fails is deleted, and its row says why |
 | l | Animals tagged Keep | Left out of every plan (3.4) |
 | m | What is built first | Reserve Release, then the Group Planner |
+| n | Saving after a run of instant releases | RGM asks the game for its own autosave, once a run (4.2a) |
 
-12.2. One is open: whether RGM asks for the game's autosave after a run (4.2a). The plan builds it that way, as the game's own cutscene does.
+12.2. Nothing is open.
 
 ## 13. Sources
 

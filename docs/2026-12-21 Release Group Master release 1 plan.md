@@ -1,6 +1,6 @@
 # Release Group Master: release 1 plan (2026-12-21)
 
-Status: draft 1. Builds release 1 of the [spec](2026-12-21%20Release%20Group%20Master%20spec.md) (draft 6).
+Status: approved. Builds release 1 of the [spec](2026-12-21%20Release%20Group%20Master%20spec.md) (draft 6).
 
 ## 1. Bottom line
 
