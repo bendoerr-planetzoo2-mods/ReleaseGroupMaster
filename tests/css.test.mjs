@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { ROOM as PLANNER } from '../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/plannerpage.js';
 import { ROOM } from '../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/reserve.js';
 
 const UI = new URL('../pack/ReleaseGroupMaster/UI/UIGameface/', import.meta.url);
@@ -23,7 +24,7 @@ test('only what the game\'s page engine supports', () => {
 test('every class used has a style, and every style a use', () => {
     const styled = new Set(css.match(/\.RGM_\w+/g).map(c => c.slice(1)));
     // Not classes: the events between the page and Lua
-    const used = new Set((js.match(/RGM_[A-Za-z]\w*/g) || []).filter(c => !/^RGM_(List|Groups|Group|Release|Done|Stop)$/.test(c)));
+    const used = new Set((js.match(/RGM_[A-Za-z]\w*/g) || []).filter(c => !/^RGM_(List|Groups|Group|Release|Done|Stop|Make|Made)$/.test(c)));
     assert.deepEqual([...used].filter(c => !styled.has(c)).sort(), []);
     assert.deepEqual([...styled].filter(c => !used.has(c)).sort(), []);
 });
@@ -36,6 +37,19 @@ test('the columns fit the page', () => {
     const room = page - 2 * rem('RGM_main', 'padding') - rem('RGM_right', 'width') - rem('RGM_right', 'margin-left') - 2 * 0.5555555556 - 0.2777777778 - 0.8333333333 - 2 * 0.1111111111 - 2 * 0.2777777778;
     const sum = ['Tick', 'Picture', 'Species', 'Type', 'Animals', 'Credits', 'State'].reduce((n, c) => n + rem(`RGM_c${c}`, 'width'), 0);
     assert.ok(sum <= room, `${sum.toFixed(2)}rem of ${room.toFixed(2)}rem`);
+});
+
+test('the Group Planner\'s parts fit, and so do its texts', () => {
+    const middle = 98 - 2 * rem('RGM_main', 'padding') - rem('RGM_side', 'width') - rem('RGM_side', 'margin-right') - rem('RGM_cart', 'width') - rem('RGM_right', 'margin-left');
+    const card = middle - 2 * 0.5555555556 - 0.2777777778 - 0.8333333333 - 2 * 0.1111111111 - 0.5555555556;
+    const members = card - rem('RGM_cardTick', 'width') - rem('RGM_cardType', 'width') - rem('RGM_cardScore', 'width');
+    assert.ok(members >= 3 * rem('RGM_member', 'width'), `${members.toFixed(1)}rem for the animals`);
+    const has = {
+        type: rem('RGM_cardType', 'width'),
+        member: rem('RGM_member', 'width') - rem('RGM_memberScore', 'width') - rem('RGM_memberScore', 'margin-right') - 0.8888888889 - 0.2777777778,
+        line: rem('RGM_cart', 'width') - 2 * 0.5555555556 - 0.2777777778 - 0.8333333333 - 2 * 0.5555555556 - rem('RGM_remove', 'width'),
+    };
+    for (const k of Object.keys(has)) assert.ok(PLANNER[k] <= has[k] + 1e-6 && PLANNER[k] > has[k] - 0.6, `${k}: ${PLANNER[k]}rem of ${has[k].toFixed(2)}rem`);
 });
 
 test('a text\'s room is its column\'s', () => {
