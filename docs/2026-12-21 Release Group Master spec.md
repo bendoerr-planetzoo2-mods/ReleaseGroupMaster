@@ -1,0 +1,268 @@
+# Release Group Master: spec (2026-12-21)
+
+Status: draft 5: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) and the research in section 13. No choice is open.
+
+## 1. Bottom line
+
+1.1. Release Group Master (RGM) is the release-group mod for BEAST. It does two jobs the game does one click at a time:
+- plan and form release groups from the animals in storage, lowest genes first;
+- release the finished groups into a wildlife reserve.
+
+1.2. **Pieces:**
+
+| Piece | What it does | Where |
+|---|---|---|
+| Group Planner | For one species or all of them: proposes the set of release groups that releases the most storage animals, sending the lowest genes first. The player puts groups in a cart, and Form makes them, finished and ready | Mod page in Animal Trading & Storage |
+| Reserve Release | In a reserve: lists the finished groups this reserve accepts. The player picks all or some, and Release releases them one after another | Mod page in the reserve |
+| The hub engine | Creates, fills, saves and finalizes groups through the game's own Release Groups handlers | Lua, in the hub |
+| The park engine | Releases groups through the park HUD's own release handler, from the park's mode loop | Lua, in the reserve |
+
+1.3. **Style rules** (as TCM and ZBM): the game's look and components; labels, numbers and tooltips only, no explanations; tooltips as brief as possible and exact; the game's own names (US English).
+
+1.4. **Not RGM's:** choosing which animals to keep for breeding (Zoo Breeding Master's job), listing on the Market (Trade Center Master's), and reserve building (terrain, ecosystems, research).
+
+## 2. The ways in
+
+2.1. **Group Planner:** a button in the header of the Release Groups tab, a copy of the header's own round button, as TCM's desk buttons are on the Storage and Trading tabs.
+
+2.2. **Reserve Release:** a button in the reserve's left toolbar, where ZBM's button sits in a zoo. It shows only in a reserve. Read from the park's mode loop, the wild-territory API names the reserve's wild area (`career_wild_06`, S1). How a zoo answers wasn't tested; the game itself tells the two apart with `IsWildTerritoryCreationEnabled()` (offline, `editors.wildterritory.releasegroupstoragemode.lua`).
+
+2.3. Both need an online Franchise: forming and releasing go through the game's servers (S1: server answers and refusals came back for both).
+
+## 3. Group Planner (hub page)
+
+3.1. **Layout:** a BEAST page at most 98rem wide, in TCM's look.
+
+| Region | Holds |
+|---|---|
+| Species list | TCM's species list component: search, All species, then each species with animals in storage that can be released. Each row: picture, name, how many groups the plan proposes |
+| Middle | The proposed groups: for All species, grouped by species; for one species, only its own |
+| Cart | The groups chosen, totals (groups, animals), Form, Clear |
+
+3.2. **A proposed group** shows its species, group type (the species' own name for it, 3.6), members (name, sex, age, gene score), the group's average score, and its averages against the type's limits.
+
+3.3. **The plan rule,** in this order:
+1. Release as many animals as possible.
+2. Among plans that release the same number, release the lowest average genes, so the best animals stay in storage.
+
+- An animal's genes are its gene score: the mean of vitality, longevity, fertility and immunity, × 100; longevity and fertility only for exhibit animals. RGM carries its own copy of the formula.
+- The Planner proposes the whole plan (3B); the cart decides which groups are formed.
+
+3.4. **Animals the plan leaves out,** each counted under the species so the player sees why:
+
+| Left out | Why | Source |
+|---|---|---|
+| Listed on the Market (`auctionTimerSeconds` over 0) | The server refuses to finalize a group with a listed member (code 5), though the game's edit dialog lets it in | S1 3.9; TCM `deskrows.js` |
+| Greyed out by the game (`disabled`, with its `warningTooltip`) | The game's own rules: sick, injured, pregnant, too old, infertile, bought for cash, a gene too low, diversity to the group too low, the group already has enough of that sex or of juveniles, can't be released | S1 3.2; the game's `releasegroups_animalwarning_*` texts |
+| Moving | Not in storage yet | TCM `deskrows.js` |
+| Tagged Keep in Storage (`storageTag` 4) | The player marked it to stay. Releasing the most animals can otherwise take a whole herd, its best included | TCM `deskrows.js` |
+| In a pending group already | Owned by that group | S1 3.8 |
+
+3.4a. **Matching storage to the release dialog:** a Storage row has vitality (`size` in the data), the listing timer and the storage tag, but numbers its animals by position. The release dialog has the permanent ID, without vitality, listing or tag. RGM joins them by species, name, sex, longevity, fertility and immunity. In S2 that was unique for all but one pair of 222 animals. When rows can't be told apart, RGM leaves them all out if any is listed or tagged Keep.
+
+3.5. **What a group must meet,** per species and type:
+
+| Limit | Example | How common |
+|---|---|---|
+| Exact numbers of males and females | Lion, Pride: 1 male, 3 females | Every type but shoals. Groups have 1 to 10 animals; 91 of 197 types need just one |
+| Minimum averages of longevity, fertility and immunity | Lion, Pride: 40%, 25%, 30% | 160 of 197 types have at least one gene limit, diversity included |
+| Minimum genetic diversity of the group | Lion, Pride: 35% | 63 of 197 types, 20 to 50%. One animal alone counts as 100% |
+| Shoals: a number of animals of any sex, and one more minimum | Clownfish: 15 animals; 30 | 20 types. What the second number limits isn't known yet |
+
+- **Source:** the game's `wildterritorysettings` files, one per species, in `GameMain\Main.ovl` (217 types, 105 species; build 1.0.15.1072384). They match S1's groups, the web guide, and the five types read live in S2. The table is `Helix\cache\rgm-probe\wts\release-group-limits.csv`; it is for planning and tests, and is never committed.
+- **No limit asks for juveniles.** A juvenile counts as its sex (S1: a Masai giraffe mixed group of 2 males and 4 females held 3).
+- **Read live:** RGM asks the game for the limits of each species it plans, from `createGroupData.requirements`, and keeps no table of its own, so a game update can't make one wrong. S2 read them with the create dialog closed.
+- The plan never proposes a group that misses any limit.
+
+3.6. **Types vary by species:** wildebeest offer Mixed, Male Bachelor Herd and Female Group. One type number can carry another name per species (type 3 is Female Group for wildebeest, Maternal Family for giraffe and leopard). RGM shows the game's name for each species (S1 3.5a).
+
+3.6a. **Slots:** when fewer slots are free than the plan has groups, the plan releases the most animals the free slots allow, so bigger types win (3B.8).
+
+3.7. **Form** makes every group in the cart, one at a time, through the hub engine (5.1). Each group ends finalized, ready for release; one that fails is deleted. A row per group shows its progress and ends "Formed" or the reason it stopped. The game's own Release Groups grid updates as groups form.
+
+3.8. **Rewards:** the game gives a group's reward (`creditsValue` for a reserve release, `quickReleaseValue` for a quick release) only once it's finalized: a pending group reads 0 (S1 3.2). So the Planner shows no reward before forming, and the grid shows it after.
+
+3.9. **Space:** groups take the game's release-group slots (36/100 at the start of S1). The Planner shows the slots used and free, and the cart can't hold more groups than are free.
+
+## 3B. The plan: the optimizer
+
+3B.1. **The problem in mathematical terms** is weighted set packing. Every group that meets its type's limits (3.5) is a possible set of animals; the plan picks sets that share no animal. A set's weight is its number of animals, less a tiny amount for their gene scores, so the heaviest plan releases the most animals and, among those, the lowest genes. Species never mix, so each is solved on its own.
+
+3B.2. **It is the kidney exchange problem in another field:** pick small groups that share nobody, to cover the most people. What is known there holds here (13):
+
+| Group size | What the mathematics says |
+|---|---|
+| 1 or 2 | Solvable exactly and fast, as a maximum-weight matching |
+| 3 or more, with limits | NP-hard: no fast method is known that is always exact. Real cases are still solved, by working with whole groups and stopping when an easy upper bound is met |
+
+3B.3. **What that means for the game's 105 species:**
+
+| Species | Kind | Solved by |
+|---|---|---|
+| 31 | One animal alone, or groups without limits | Counting |
+| 18 | One animal alone, or one male and one female (50% diversity) | Matching, exact |
+| 36 | Groups of 3 to 10 with limits, or a mix of kinds | Exact when the herd is small; else a search with a proof (3B.4) |
+| 20 | Shoals | Counting, once the second number is known (3.5) |
+
+3B.4. **Steps, per species:**
+
+| Step | What it does |
+|---|---|
+| 1. The bound | From the counts, find the most animals any mix of types could release, and the lowest genes that many could have. Leave out mixes the herd's genes can't reach even with its best animals. No plan can beat the bound |
+| 2. Small herds | Up to 13 animals: try every group and keep the best plan, exactly |
+| 3. Pairs | Only single animals and breeding pairs: matching, exact |
+| 4. Start | Otherwise fill the bound's best mix, then swap animals of the same sex until every limit holds; step down a mix when one can't be filled |
+| 5. Improve | Take a few groups and some left-over animals, find their best regrouping exactly, and keep it if it is no worse. Big groups, such as 8 wild dogs, are regrouped by step 4's swaps |
+| 6. Stop | When the plan meets the bound it is proven the best. Otherwise stop at the time limit with the best plan found |
+
+3B.4a. **Tested** outside the game on simulated herds under the game's real limits, against draft 4's method (fill, swap, step down):
+
+| Test | Draft 4's method | This method |
+|---|---|---|
+| Small herds with a known best plan (10 to 16 animals) | Best plan in 92% of 990 herds; 281 of 8,875 animals missed | Best plan in all of 648 other herds, with steps 2 and 3 switched off |
+| Breeding pairs, 24 to 60 animals (108 herds, exact answer known) | 1,266 of 3,598 animals missed | None missed |
+| Groups with limits, 24 to 60 animals (216 herds) | 241 of 7,618 animals missed | 35 missed |
+| The storage of session S2 (its real genes, simulated pair values) | 164 animals in 56 groups | The same plan, proven the best for every species in 17 ms together |
+
+- The missed animals are counted against the best plan any method found in the test. Over the 324 larger herds, 89% of this method's plans were proven the best.
+- Where it falls short: large groups in herds with weak genes (vultures, gorillas, Indian elephants). On the 12 hardest species it found 2,261 of the best known 2,266 animals in 0.3 s a herd, but could prove only 39% of its plans. More time helped little.
+- The pair values are simulated to resemble ten measured giraffes (mean 0.42 against 0.44). The times are from Node on the owner's computer; the game's page is not measured yet.
+
+3B.5. **Diversity:** a pair of animals has one value, the same both ways. A member's diversity is the average of its pair values with the other members, and the group's is the average over its members. The group averages of the genes are plain averages too. Proven in S2 on ten Masai giraffes, to eight decimals.
+
+3B.6. **Measuring pairs:** the game shows a storage animal's diversity to the group being edited. With one animal alone in a scratch pending group, every other animal's value is its pair value with that one. So one pass per animal measures every pair, and the scratch group is then deleted. Pair values are kept while the page is open, since a pair's value doesn't change. S2 measured ten animals this way with the game's dialog closed, at 0.4 s an animal; the pace can be tightened. Only species with a type that has a diversity limit, and enough animals for it, need measuring: 76 of S2's 222 animals.
+
+3B.7. **Speed:** the search runs on the page in slices, as ZBM's does, with a time limit of 0.3 s per species to start from. Most species stop far sooner, on a proof.
+
+3B.8. **Sharing the slots,** when the plan has more groups than free slots: give a slot a price in animals and solve each species again at a few prices, so small groups drop out as the price rises. Then share the slots among those plans exactly (a knapsack). Tested on S2's storage with 5 to 50 slots: always within one animal of what any plan could release.
+
+## 4. Reserve Release (park page)
+
+4.1. **Layout:** a BEAST park page, in TCM's look.
+- **The list:** every finished group the game says this reserve can take (`bCanBeReleased`, read in the park, S1 3.16). Each row: species, type, animals, reward (`creditsValue`), and a check box.
+- **Controls:** All and None; Release, with the count and the total reward.
+
+4.2. **Release** releases the checked groups one after another through the park engine (5.2). Each row ends "Released" with the reward the server sent (`CommittedGroupRewardCC`), or the reason it stopped. Stop ends the run after the group in progress.
+
+4.3. **The game's two ways to release,** both proven in S1:
+
+| Way | Used | Time per group | Reward | What the player sees |
+|---|---|---|---|---|
+| The HUD's release (the game's own) | With "Play release cutscene" on | About 15 s, or less with Skip | Paid | The cutscene, an autosave, then the "Release Successful" pop-up |
+| The bare call (`RequestReleaseCommittedGroup`) | By default | At once | Paid in full: the session's credit totals match it to the credit (6.1) | Nothing |
+
+4.3a. **Play release cutscene** is a setting, off by default. When it is on, the game's cutscene, autosave and pop-up run as they do without RGM, one group after another.
+
+4.4. **Groups this reserve doesn't accept** are not listed; a line says how many there are ("12 groups need another reserve").
+
+## 5. The engines
+
+5.1. **Hub engine** (Lua; called from the page's events, which is where the game's own Release Groups handlers run, S1 3B):
+
+| Step | Calls (the Release Groups screen's own methods) | Checks |
+|---|---|---|
+| Create | `_SelectSpeciesToCreate(species)`, `_SelectSocialGroupToCreate(type)`, `_ConfirmGroupCreation()` | A new pending group (`G#n`) appears in `groups` |
+| Fill | `SelectReleaseGroup(id)`, `_EditCurrentGroup()`, then per animal `_SelectAnimalInCurrentGroup(animalGUID)` | Each animal is in `editGroupData.animals.selected`; the requirements read complete |
+| Save | `_SaveCurrentGroup()` | Always after filling: an edit starts from the saved state (S1 3.8) |
+| Finalize | `_OpenCommitGroupModal()`, `_ConfirmCommitGroup()` | The group becomes a finalized GUID. A server error (BEAST E7) stops that group; code 5 means a member is listed |
+| On a failure | Delete the pending group (`_ConfirmDeleteGroup()`) | The row says why |
+| Read limits (3.5) | `_SelectSpeciesToCreate(species)`, then `_SelectSocialGroupToCreate(type)` per type | `createGroupData.requirements` holds the type's limits. The dialog can be closed (S2) |
+| Measure pairs (3B.6) | A scratch pending group: add one animal, read every other animal's `geneticDiversity`, remove it; delete the group at the end | The values change after each step |
+
+5.1a. Each step waits for the game's answer, never a fixed time. BEAST's global action pause (TCM spec 8.2) comes between groups.
+
+5.2. **Park engine** (Lua; it runs only from a `before` hook on `GameHelpers.ModeHelper.Advance`, because a page event in a park reaches the hub's world: the HUD's handler fails there and the server refuses the bare call, code 13; S1 3.15, 3.16):
+
+| Step | Call | Ends when |
+|---|---|---|
+| Release | `RequestReleaseCommittedGroup(groupGUID)`; with "Play release cutscene" on, the HUD's `_ReleaseGroupToWild(groupGUID)` | The server's `CommittedGroupReleased` and the territory's spawn (0.3–0.8 s, S1 3.11) |
+| Cutscene | Only with the setting on | The cutscene mode exits (about 15 s; less with Skip) |
+| Next | The next group | |
+
+5.2a. One release at a time: the HUD ignores a release asked for while its cutscene runs (`_IsReleaseToWildInProgress`, offline). Releases chain: a second can start from the follow camera that follows a release (S1 3.14).
+
+## 6. Game facts RGM rests on
+
+6.1. All proven in S1 unless marked; the evidence is in `FINDINGS.md` and its logs.
+
+| Fact | Grade |
+|---|---|
+| Every hub action works by calling the Release Groups screen's own methods from a page event | Proven |
+| Park releases work only from the park's mode loop; from a page event they fail | Proven |
+| A listed member blocks finalizing (server code 5) | Proven (one animal, twice) |
+| An edit starts from the saved state | Proven |
+| The data the Planner needs: `groups`, `selectedGroup`, `createGroupData`, `editGroupData` (L, F, I and genetic diversity; no vitality or size) | Proven |
+| Storage rows carry all four genes, a listing timer and the storage tag | Proven by TCM (`animal.js`, `deskrows.js`) |
+| `editGroupData` fills after `_EditCurrentGroup` without the game's dialog open | Proven (S2) |
+| `GetTerritorySocialGroupsForSpecies` gives each type's male and female counts | Offline for RGM; ZBM reads it (`zbm.facts.lua`) |
+| The bare `RequestReleaseCommittedGroup` (no cutscene) pays the group's reward in full | Proven by the session's totals: 1,097,406 to 1,105,040 is 7,634 = 2,154 + 1,707 + 2,223 (the bare call) + 1,550 (a Market sale). The game's Lua only shows the reward; the server credits it (offline) |
+| The bare call puts the animals on the map | Proven (S2): the server's reward (+1,067) and release messages after 0.6 s, a new territory, and its 4 giraffes in it |
+| Every species' limits | Offline (game files), matched by S1's groups and five types read live (S2) |
+| A member's diversity is the mean of its pair values; a group's is the mean of its members | Proven (S2) |
+
+## 7. What RGM needs from BEAST
+
+| Part | For | State |
+|---|---|---|
+| E1 mod pages, hub and park | The Planner (hub), Reserve Release (park) | Built (ZBM uses park pages) |
+| E4 settings | Play release cutscene (4.3a) | Built |
+| E7 server errors | Finalize and release refusals (codes 5, 13) | Built |
+| E8 component hooks | The Release Groups header button; the reserve's left-toolbar button | Built |
+| Hooks (phase 2) | `GameHelpers.ModeHelper.Advance` (park engine); the Release Groups screen's methods (to know it's open) | Built |
+| The global action pause | Between groups | Built (TCM spec 8.2) |
+
+## 8. Stored data
+
+8.1. Only the setting (4.3a), in RGM's BEAST slot. The cart lasts only while the page is open.
+
+## 9. Speed
+
+9.1. Within the phase 4 budgets: under 0.5 ms a frame in steady play. The plan is worked out on the page, in slices, as ZBM's search is.
+
+## 10. Sessions
+
+10.1. Testing in Franchise is fine, any action, forming and releasing groups included. Forming and releasing need an online Franchise.
+
+10.2. **Session S2** (2026-12-21) answered what the plan needed: live limits, the diversity rule, measuring with the dialog closed, a bare release's animals, and how rows match. One gap is left: what a shoal's second number limits.
+
+## 11. Grades
+
+11.1. Facts are **proven** when S1 saw them in game (build 1.0.15.1072384), **offline** when read from the game source pack (build 27267441) or another mod's code, else marked "not known".
+
+## 12. Choices
+
+12.1. **Decided:**
+
+| # | Question | Answer |
+|---|---|---|
+| a | The gene score | The V, L, F, I mean with the exhibit rule: RGM's own copy of the formula |
+| b, c | Which groups, and how many | The plan that releases the most animals, then the lowest genes (3.3), by set packing with a proof where one is possible (3B); the cart decides what is formed |
+| d | Listed animals | Left out, with how many. Sick and injured ones too: the game greys them out |
+| e | Genetics limits and diversity | Every group meets its type's minimums, diversity included (3.5, 3B) |
+| f | The release cutscene | Off by default, with a setting to play it (4.3a) |
+| g | Where the Planner opens | A button in the Release Groups tab's header, like TCM's |
+| h | Where Reserve Release opens | The reserve's left toolbar, like ZBM's in a zoo |
+| i | Other mods | None needed; code RGM shares with them is copied in |
+| j | Name | ReleaseGroupMaster |
+| k | Form | Finalizes each group. A group that fails is deleted, and its row says why |
+| l | Animals tagged Keep | Left out of every plan (3.4) |
+| m | What is built first | Reserve Release, then the Group Planner |
+
+12.2. Nothing is open.
+
+## 13. Sources
+
+| Source | Where |
+|---|---|
+| The owner's shape | Session of 2026-12-20; memory `release-group-master.md` |
+| Data session S1 | `Helix\cache\rgm-probe\FINDINGS.md`, `data\01`–`18`, `shots\` |
+| Genetics limits | [dtgre.com: Finalise button greyed out](https://www.dtgre.com/2026/10/planet-zoo-2-release-group-finalise-button-greyed-out.html) (mountain hare: 2 males, 2 females, 15% fertility, 20% diversity); a fan guide, not Frontier's |
+| Kidney exchange: pairs by matching, 3 or more NP-complete, whole-group method and early stop on an easy bound | [Abraham, Blum and Sandholm, 2007](https://ttic.edu/blum/Papers/ec150abraham.pdf), sections 3 and 5 |
+| How often the easy bound is the answer (614 of 663 runs) | [Dickerson et al., 2016](https://arxiv.org/abs/1606.01623), section 5.1 |
+| Weighted set packing: up to 2 is matching, 3 or more NP-hard | [Neuwohner, 2022](https://arxiv.org/abs/2202.01248), section 1 |
+| Maximally diverse grouping: not this problem. It places every element and maximizes total diversity, with no minimum per group; only its swap moves are used | [Gallego et al., 2011 version](https://grafo.etsii.urjc.es/optsicom/mdgp/mdgp_jors11.pdf), sections 1 and 3 |
+| The optimizer tests | `Helix\cache\rgm-probe\optimizer-bench` |
+| The game's code | Game source pack `pz2-game-source-27267441`: `startscreen.globe.releasegroupshubmode.lua`, `windows.mainhud.lua`, `editors.animal.releasetowilduimode.lua`, `AnimalMarketReleaseGroups.js` and its dialogs, `ReleaseGroupsSchema.js` |
+| Trade Center Master | bendoerr/TradeCenterMaster: spec (8.2, 11.1 z), `animal.js`, `deskrows.js`, `toolbar.js` |
+| Zoo Breeding Master | bendoerr/ZooBreedingMaster: spec (2, 11), `zbm.facts.lua` |
+| BEAST | bendoerr/BEAST: `docs/2026-12-01 Initial Spec.md`, `packs/BEAST/Main/beast.modpages.lua`, `beast.dispatcher.lua` |
