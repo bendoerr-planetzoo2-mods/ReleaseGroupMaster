@@ -1,0 +1,240 @@
+/* Release Group Master's pages, on BEAST's shared classes (fieldkit.css).
+   Boxes in rem, text in em. The game's page engine needs display: flex on every box, takes no variable
+   inside a shorthand, and draws no "…" (ui.js cuts texts). */
+
+/* a width or height includes its padding and edge */
+.RGM_main, .RGM_left, .RGM_view, .RGM_head, .RGM_row, .RGM_tip, .RGM_head > .BEAST_cell, .RGM_row > .BEAST_cell {
+  box-sizing: border-box;
+}
+
+/* ----- the page */
+.RGM_main {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 0.5555555556rem;
+  color: var(--brown);
+}
+.RGM_left {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.RGM_right {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 17rem;
+  margin-left: 0.5555555556rem;
+}
+.RGM_top {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2.2222222222rem;
+  padding-left: 0.5555555556rem;
+}
+.RGM_title {
+  display: flex;
+  flex: 1;
+  font-size: 1.1111111111em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.RGM_small {
+  height: 1.7777777778rem;
+  margin-left: 0.2777777778rem;
+}
+.RGM_foot {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 1.6666666667rem;
+  padding: 0.2777777778rem 0.5555555556rem 0;
+}
+.RGM_probeRem, .RGM_probeEm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 0.1rem;
+  opacity: 0;
+}
+.RGM_probeRem {
+  width: 10rem;
+}
+.RGM_probeEm {
+  width: 10em;
+}
+.RGM_off {
+  display: none;
+}
+
+/* ----- the groups */
+.RGM_head {
+  padding: 0 1.2222222222rem 0 0.6666666667rem;
+}
+.RGM_well {
+  border-radius: 0.5555555556rem;
+  background-color: rgba(var(--brown-triplet), 0.14);
+}
+.RGM_well > .RGM_view {
+  padding: 0.2777777778rem 0.8333333333rem 0.2777777778rem 0.2777777778rem;
+}
+.RGM_free {
+  cursor: pointer;
+}
+.RGM_cTick {
+  width: 2rem;
+  justify-content: center;
+}
+.RGM_cPicture {
+  width: 2.6666666667rem;
+}
+.RGM_cSpecies {
+  width: 13.5555555556rem;
+}
+.RGM_cType {
+  width: 11.5555555556rem;
+}
+.RGM_cAnimals {
+  width: 4.5rem;
+  justify-content: flex-end;
+}
+.RGM_cCredits {
+  width: 6.5rem;
+  justify-content: flex-end;
+}
+.RGM_cState {
+  width: 14.5rem;
+  padding-left: 1.1111111111rem;
+}
+.RGM_picture {
+  display: flex;
+  width: 2.1111111111rem;
+  height: 1.7222222222rem;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+.RGM_tick {
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  opacity: 0;
+}
+.RGM_tick.RGM_ticked {
+  opacity: 1;
+}
+.RGM_tick.RGM_done {
+  filter: var(--positive-filter);
+}
+.RGM_coin {
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.2777777778rem;
+}
+.RGM_state {
+  white-space: nowrap;
+}
+.RGM_empty {
+  display: flex;
+  justify-content: center;
+  padding: 2.2222222222rem 0;
+}
+
+/* ----- the right side */
+.RGM_fact, .RGM_value {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.RGM_fact {
+  flex-shrink: 0;
+  justify-content: space-between;
+  height: 1.7777777778rem;
+}
+.RGM_value > .RGM_coin {
+  margin-left: 0;
+  margin-right: 0.2777777778rem;
+}
+.RGM_go {
+  margin-top: 0.5555555556rem;
+}
+.RGM_run {
+  margin-top: 0.5555555556rem;
+}
+/* the game's ProgressBar.css */
+.RGM_track {
+  display: flex;
+  flex-shrink: 0;
+  height: 0.5555555556rem;
+  margin: 0.5555555556rem 0 0.2777777778rem;
+  border-radius: 0.2222222222rem;
+  overflow: hidden;
+  background-color: var(--brown20);
+}
+.RGM_fill {
+  display: flex;
+  width: 0;
+  border-radius: 0.2222222222rem;
+  background-color: rgba(var(--brown-triplet), 0.6);
+}
+.RGM_said {
+  display: flex;
+  font-weight: bold;
+}
+
+/* ----- a box that scrolls, with the game's scrollbar */
+.RGM_scroll, .RGM_view, .RGM_content {
+  display: flex;
+  flex-direction: column;
+}
+.RGM_scroll, .RGM_view {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.RGM_scroll {
+  position: relative;
+}
+.RGM_content {
+  flex-shrink: 0;
+}
+.RGM_bar {
+  display: none;
+  position: absolute;
+  top: 0.2777777778rem;
+  bottom: 0.2777777778rem;
+  right: 0.2777777778rem;
+  width: 0.2222222222rem;
+  border-radius: 0.1111111111rem;
+  background-color: var(--brown20);
+}
+.RGM_bar.RGM_barOn {
+  display: flex;
+}
+.RGM_thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 0.1111111111rem;
+  background-color: rgba(var(--brown-triplet), 0.6);
+}
+
+/* ----- the tooltip, the game's (Tooltip.css) */
+.RGM_tip {
+  display: none;
+  position: fixed;
+  z-index: 57;
+  padding: 0.2777777778rem 0.5555555556rem;
+  border-radius: 0.2777777778rem;
+  background-color: var(--brown);
+  color: var(--white);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.RGM_tip.RGM_tipOn {
+  display: flex;
+}
