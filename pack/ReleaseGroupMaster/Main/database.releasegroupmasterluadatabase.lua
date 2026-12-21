@@ -18,6 +18,9 @@ local Database = module(...)
 local function reserve()
 	return require("RGM.Reserve")
 end
+local function groups()
+	return require("RGM.Groups")
+end
 
 -- The game calls everything it finds in here, so it holds only BEAST's names
 local BEASTEntry = {
@@ -40,11 +43,16 @@ local BEASTEntry = {
 			onPage     = function(view, where)
 				if where == "park" then
 					reserve().Attach(view, pause)
+				else
+					groups().Attach(view)
 				end
 			end,
 		})
 		if type(handle) == "table" then
-			handle.AddServerErrorListener(function(...) reserve().OnServerError(...) end)
+			handle.AddServerErrorListener(function(...)
+				reserve().OnServerError(...)
+				groups().OnServerError(...)
+			end)
 		end
 	end,
 	AddBEASTHooks = function(add)
@@ -53,6 +61,10 @@ local BEASTEntry = {
 			func   = "TransitionOut",
 			after  = function() reserve().OnCutsceneOver() end,
 		})
+		-- The Release Groups tab: its frames, and the player leaving it
+		local TAB = "StartScreen.Globe.ReleaseGroupsHubMode"
+		add({ module = TAB, func = "Advance", before = function(mode) groups().Tick(mode) end })
+		add({ module = TAB, func = "TransitionOut", before = function(mode) groups().OnLeave(mode) end })
 	end,
 }
 
