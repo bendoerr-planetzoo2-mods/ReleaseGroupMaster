@@ -67,6 +67,7 @@ Read this first. Updated: 2026-12-21.
 | Path | What |
 |---|---|
 | `pack/ReleaseGroupMaster/Main/database.releasegroupmasterluadatabase.lua` | Tells BEAST about the mod (`AddBEASTMod`) |
+| `pack/ReleaseGroupMaster/Main/rgm.reserve.lua` | Releases finished groups into the open reserve, on BEAST's park tick |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`) and the global-name check's own test |
 | `tools/` | The global-name check |

@@ -6,19 +6,48 @@
 --
 -- To remove the mod, delete Win64\ovldata\ReleaseGroupMaster while the game is closed.
 
-local global = _G
-local pcall  = global.pcall
-local table  = global.table
+local global  = _G
+local pcall   = global.pcall
+local table   = global.table
+local type    = global.type
+local require = global.require
 
 local Database = module(...)
+
+-- The modules load on first use, never while this file runs
+local function reserve()
+	return require("RGM.Reserve")
+end
 
 -- The game calls everything it finds in here, so it holds only BEAST's names
 local BEASTEntry = {
 	AddBEASTMod = function(add)
-		add({
+		local handle
+		-- BEAST's setting: seconds between actions that reach the game's servers
+		local function pause()
+			return handle.beastSettings.Get("actionPause")
+		end
+		handle = add({
 			name       = "ReleaseGroupMaster",
 			version    = "0.1.0",
 			needsBEAST = "0.1",
+			tick       = { where = "park", fn = function() reserve().Tick() end },
+			onWorld    = function(event) reserve().OnWorld(event) end,
+			onPage     = function(view, where)
+				if where == "park" then
+					reserve().Attach(view, pause)
+				end
+			end,
+		})
+		if type(handle) == "table" then
+			handle.AddServerErrorListener(function(...) reserve().OnServerError(...) end)
+		end
+	end,
+	AddBEASTHooks = function(add)
+		add({
+			module = "Editors.Animal.ReleaseToWildUIMode",
+			func   = "TransitionOut",
+			after  = function() reserve().OnCutsceneOver() end,
 		})
 	end,
 }
