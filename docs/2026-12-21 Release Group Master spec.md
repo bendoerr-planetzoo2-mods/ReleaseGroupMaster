@@ -172,7 +172,7 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 | The Planner, per species | The game lists them as numbers (`suitability.suitableWildAreas` on each species in `createGroupData.animals`), and the numbers' names in `hubAnimalsData.wildAreas`. Those names are there only once Animal Trading & Storage has been opened (proven) |
 | Reserve Release, per group | The check the game's map makes: `IsReleaseGroupCompatibleWithWildAreaType(group, reserve)` for each reserve of the career's scenarios (`sWildAreaName`, `label`). It needs no visit to the hub |
 
-They agree with the game's own "Suitable Wildlife Reserves" (proven). Of 105 species, 59 suit one to three of the game's six reserves; the other 46 go only to Conservation Projects or Quick Release (offline, S1's dump).
+Both agreed with the game's own "Suitable Wildlife Reserves" for the two species tried. Of 105 species, 59 suit one to three of the game's six reserves; the other 46 go only to Conservation Projects or Quick Release (offline, S1's dump).
 
 ## 5. The engines
 
