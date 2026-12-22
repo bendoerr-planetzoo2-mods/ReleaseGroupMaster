@@ -68,9 +68,10 @@ Read this first. Updated: 2026-12-21.
 |---|---|
 | `pack/ReleaseGroupMaster/Main/database.releasegroupmasterluadatabase.lua` | Tells BEAST about the mod (`AddBEASTMod`) |
 | `pack/ReleaseGroupMaster/Main/rgm.groups.lua` | Makes a finished release group from animals in storage, on the Release Groups tab |
+| `pack/ReleaseGroupMaster/Main/rgm.storage.lua` | Reads the animals in storage and what each kind of group needs, on the Release Groups tab |
 | `pack/ReleaseGroupMaster/Main/rgm.game.lua` | What the Lua modules share: the log, reading the screens' data, the page's events |
 | `pack/ReleaseGroupMaster/Main/rgm.reserve.lua` | Releases finished groups into the open reserve, on BEAST's park tick |
-| `pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/` | Page code: `park.js` (the button, the wiring), `reserve.js` (the Reserve Release page), `plannerpage.js` (the Group Planner page) on `planner.js` (its work: reading, planning, the cart, forming), `plan.js` (the plan for one species) with `model.js`, `bound.js`, `exact.js`, `matching.js`, `search.js`, `slots.js` and `score.js`, `ui.js` and `text.js` (the pieces pages are made of) |
+| `pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/` | Page code: `park.js` (the button, the wiring), `reserve.js` (the Reserve Release page), `hub.js` and `header.js` (the Group Planner's button and wiring), `storage.js` (what Lua read, in the planner's shape), `plannerpage.js` (the Group Planner page) on `planner.js` (its work: reading, planning, the cart, forming), `plan.js` (the plan for one species) with `model.js`, `bound.js`, `exact.js`, `matching.js`, `search.js`, `slots.js` and `score.js`, `ui.js` and `text.js` (the pieces pages are made of) |
 | `pack/ReleaseGroupMaster/UI/UIGameface/css/mods/rgm.css` | The pages' styles. `tests/css.test.mjs` checks that every class has a use and a style |
 | `tests/lua/` | Lua tests |
 | `tests/` | Node tests (`*.test.mjs`), a small stand-in for the page's DOM (`helpers/dom.mjs`), and the global-name check's own test |
