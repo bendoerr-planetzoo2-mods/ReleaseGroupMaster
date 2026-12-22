@@ -106,9 +106,11 @@ export function createPlanner(source, env) {
         cart.clear();
         env.changed('plan');
         // The storage is read once that group is out of it
-        const late = await inHand;
-        if (mine !== turn) return;
-        if (late) results = [late];
+        if (inHand) {
+            const late = await inHand;
+            if (mine !== turn) return;
+            results = [late];
+        }
         try {
             const r = await source.species();
             if (mine !== turn) return;
