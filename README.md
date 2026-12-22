@@ -10,15 +10,16 @@ A Planet Zoo 2 mod that makes and releases release groups in a few clicks, where
 ## Is it safe to install?
 
 - **It acts only when you click.** Nothing is formed or released until you press Form or Release. Your ticks and the cart are the check.
+- **Opening the Planner reads, then tidies up.** For each species it makes an empty group for a moment, to see which animals the game refuses, then deletes it. It sets your Storage search and filters aside while it reads the Keep tags, then puts them back.
 - **It leaves out what it should.** Animals tagged Keep, animals you've listed on the Market, animals the game refuses, species you haven't researched yet, and species that live in shoals are never put in a group.
-- **It never edits your save files.** After a release without the cutscene, it asks the game for its usual autosave, as the cutscene does. That way the release isn't lost if the game closes before the next save.
-- **It works through the game.** It forms and releases groups with the game's own functions, which talk to the game's servers. It opens no connections of its own, and it waits between server actions (BEAST's action pause).
+- **It never edits your save files.** When a run of releases without the cutscene ends, it asks the game for its usual autosave, as the cutscene does, so the releases aren't lost if the game closes before its next save.
+- **It works through the game.** It forms and releases groups with the game's own functions, which talk to the game's servers. It opens no connections of its own. Between one group and the next, when forming and when releasing, it waits BEAST's action pause.
 - **It stops if the game changes.** If a game update removes something it needs, it says what's missing and does nothing.
-- **It's easy to remove.** It's one folder. Its one setting, whether to play the release cutscene, is kept in your player profile, and only if you change it.
+- **It's easy to remove.** It's one folder. Its one setting, whether to play the release cutscene, is off by default. It's kept in your player profile only if you change it on BEAST's settings page.
 
 ## How AI is used here
 
-AI agents wrote most of Release Group Master's code and documents, at Ben Doerr's direction, and Ben merged every change. Three AI agents, OldManBendoBot, Lilith and code kitten, reviewed every code change from #4 on. Most pull requests record what Ben saw when he tried the change in the game.
+AI agents wrote most of Release Group Master's code and documents, at Ben Doerr's direction. Ben merged #1 to #13, and three AI agents, OldManBendoBot, Lilith and code kitten, reviewed #4 to #13. The automated tests run outside the game. They check the mod's own logic, not how the game responds.
 
 ## Install
 
@@ -30,23 +31,23 @@ You need [BEAST](https://github.com/bendoerr/BEAST) and a franchise played onlin
 1. Close the game.
 2. Install BEAST, as its README says.
 3. Put the `ReleaseGroupMaster` folder in the game's `Win64\ovldata` folder, beside `BEAST`.
-4. Start the game. The line at the bottom left of the main menu names Release Group Master once it has loaded.
+4. Start the game. The line at the bottom left of the main menu names the mods that loaded, such as `ReleaseGroupMaster 0.1`.
 
-To release groups, open a wildlife reserve and press the Reserve Release button on the left toolbar.
+To form groups, open the Group Planner on the Release Groups tab. To release them, open a wildlife reserve and press the Reserve Release button on the left toolbar.
 
 > [!CAUTION]
-> A release is permanent. Check the groups you've picked before you press Release.
+> Forming and releasing are both permanent. Formed animals can't return to your zoos. Check the cart before you press Form, and your picks before you press Release.
 
-**Updating?** Replace the old `ReleaseGroupMaster` folder with the new one.
+**Updating?** Close the game, then replace the old `ReleaseGroupMaster` folder with the new one.
 
 **Removing it?** Close the game and delete the `ReleaseGroupMaster` folder. Groups it has formed or released stay as they are. Its setting stays in your player profile, unused.
 
 ## If something looks wrong
 
-- **It isn't showing up.** The line at the bottom left of the main menu names mods that were skipped or failed, and says why. If another mod replaces the Release Groups tab or a reserve's screen, BEAST's mods are off there.
+- **It isn't showing up.** The line at the bottom left of the main menu marks a mod that didn't load as failed, or as skipped with the reason. If a message says BEAST's mods are off, see BEAST's README.
 - **"The game has changed: … is missing".** A game update changed something the mod uses. It does nothing until it is updated.
 - **"The game didn't show the animals' storage tags".** Without the tags it can't tell which animals you keep, so it plans nothing. Close the Group Planner and open it again.
-- **"An empty group is still on the Release Groups tab".** The Planner makes an empty group for a moment to see which animals the game refuses, and the game didn't remove it in time. Delete it on the Release Groups tab.
+- **"… empty group is still on the Release Groups tab".** The mod asked the game to delete a group it made, and got no answer in time. If an unfinished group is left on the tab, delete it there.
 - **Found a bug?** Tell the place you got Release Group Master from.
 
 That's all you need to play. Everything below is for developers.
@@ -55,12 +56,12 @@ That's all you need to play. Everything below is for developers.
 
 # For developers
 
-- **What it's made of:** two pages in JavaScript and four Lua engines, in [`pack/ReleaseGroupMaster`](pack/ReleaseGroupMaster). [AGENTS.md](AGENTS.md) has the layout, the rules and the commands.
+- **What it's made of:** the pages in JavaScript and the Lua that runs in the game, in [`pack/ReleaseGroupMaster`](pack/ReleaseGroupMaster). [AGENTS.md](AGENTS.md) has the layout, the rules and the commands.
 - **What it does and why:** the [spec](docs/2026-12-21%20Release%20Group%20Master%20spec.md), the [release 1 plan](docs/2026-12-21%20Release%20Group%20Master%20release%201%20plan.md) and the [test report from inside the game](docs/experiments).
 
 ## Build
 
-You need Windows, Python, [cobra-tools](https://github.com/OpenNaja/cobra-tools) and a [BEAST](https://github.com/bendoerr/BEAST) checkout. From the BEAST checkout:
+You need Windows, [cobra-tools](https://github.com/OpenNaja/cobra-tools), a [BEAST](https://github.com/bendoerr/BEAST) checkout, and Python 3.11 or newer with cobra-tools' packages installed. To use another Python, add `--python FILE`. From the BEAST checkout:
 
 ```powershell
 python tools\build_pack.py --cobra-tools C:\path\to\cobra-tools --src C:\path\to\ReleaseGroupMaster\pack\ReleaseGroupMaster --out build
@@ -70,16 +71,15 @@ Then copy `build\ReleaseGroupMaster` to the game's `Win64\ovldata` folder, with 
 
 ## Test
 
-You don't need the game. From the repo's root, with Node 22 or newer, Lua 5.3 and Python:
+You don't need the game. CI runs these steps on Ubuntu, with Lua 5.3, Python and Node 22 or newer. `test_beast.lua` checks the registration against BEAST's own code: set `BEAST` to a BEAST checkout, or it's skipped.
 
-```powershell
+```bash
+git ls-files -z '*.lua' | xargs -0 -n1 luac5.3 -p
+python3 tests/test_check_globals.py luac5.3
+python3 tools/check_globals.py --luac luac5.3 $(git ls-files 'pack/*/Main/*.lua')
+failed=0; for f in tests/lua/test_*.lua; do lua5.3 "$f" || { echo "FAILED $f"; failed=1; }; done; test $failed -eq 0
 node --test "tests/**/*.test.mjs"
-lua5.3 tests/lua/test_reserve.lua
-python tests/test_check_globals.py luac5.3
-python tools/check_globals.py --luac luac5.3 pack/ReleaseGroupMaster/Main/*.lua
 ```
-
-Each `tests/lua/test_*.lua` file is its own test. Set `BEAST` to a BEAST checkout to run `test_beast.lua` too.
 
 ## Credits
 
