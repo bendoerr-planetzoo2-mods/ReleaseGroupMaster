@@ -561,6 +561,11 @@ open({ tCredits = ALL, tAreas = AREAS })
 tOn.RGM_List(1)
 run(0.2)
 is(suits(), "a=? b=? c=?", "nor without the group's own")
+open({ tCredits = ALL, tAreas = AREAS, tSuits = { a = { 1, 9 }, b = { 9 }, c = { 1 } } })
+G.tGroups.b.sSpeciesNameId, G.tGroups.c.sSpeciesNameId = "Penguin", "Deer"
+tOn.RGM_List(1)
+run(0.2)
+is(suits(), "a=? b=? c=[Rift]", "a reserve without a name isn't left out in silence")
 -- Not while the game rebuilds its list
 open({ tCredits = ALL, tAreas = AREAS, tSuits = SAME }, 0)
 tOn.RGM_Release("a", false)

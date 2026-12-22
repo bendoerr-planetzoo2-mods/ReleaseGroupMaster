@@ -76,8 +76,12 @@ Game.Reserves = function(tSuits)
 		S.tReserves = tNames
 	end
 	local tList = {}
-	for _, nId in ipairs(tIds) do
-		tList[#tList + 1] = S.tReserves[nId]
+	for i, nId in ipairs(tIds) do
+		-- Without its name the page would say that no reserve suits the species
+		if S.tReserves[nId] == nil then
+			return nil
+		end
+		tList[i] = S.tReserves[nId]
 	end
 	return tList
 end
