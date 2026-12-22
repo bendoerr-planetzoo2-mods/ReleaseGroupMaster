@@ -33,7 +33,7 @@ test('a hidden part stays hidden whatever its own display', () => {
 test('every class used has a style, and every style a use', () => {
     const styled = new Set(css.match(/\.RGM_\w+/g).map(c => c.slice(1)));
     // Not classes: the events between the page and Lua
-    const used = new Set((js.match(/RGM_[A-Za-z]\w*/g) || []).filter(c => !/^RGM_(List|Groups|Group|Release|Done|Stop|Make|Made)$/.test(c)));
+    const used = new Set((js.match(/RGM_[A-Za-z]\w*/g) || []).filter(c => !/^RGM_(List|Groups|Group|Release|Done|Stop|Make|Made|Species|SpeciesList|Stock|Stored)$/.test(c)));
     assert.deepEqual([...used].filter(c => !styled.has(c)).sort(), []);
     assert.deepEqual([...styled].filter(c => !used.has(c)).sort(), []);
 });

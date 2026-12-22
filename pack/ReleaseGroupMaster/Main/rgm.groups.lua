@@ -224,6 +224,11 @@ Groups.Make = function(oView, sKey, sSpecies, nType, sIds)
 	stage(tJob, "start")
 end
 
+-- While a group is made, the game's choice of species and type is this engine's
+Groups.Busy = function()
+	return G.tJob ~= nil
+end
+
 Groups.Attach = function(oView)
 	game().On(oView, "RGM_Make", 4, function(...) Groups.Make(oView, ...) end)
 end

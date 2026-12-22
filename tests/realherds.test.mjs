@@ -54,7 +54,7 @@ run('herds of 50 with fair genes: nearly every plan is at the bound', t => {
     assert.ok(missed < all * 0.02);
 });
 
-run('a real storage: every species proven, and the slots shared', t => {
+run('a real storage: no species could release more animals, and the slots shared', t => {
     const storage = {};
     for (const line of readFileSync(`${at}/data/22-storage.txt`, 'utf8').split('\n')) {
         const m = line.match(/\[Animal_(\w+)\] sex (\d) .*fertility ([\d.e-]+), immunity ([\d.e-]+), longevity ([\d.e-]+), size ([\d.e-]+)/);
@@ -66,8 +66,8 @@ run('a real storage: every species proven, and the slots shared', t => {
     const plans = list.map(x => plan(x, 0));
     const animals = plans.reduce((n, x) => n + animalsIn(x.worth), 0), groups = plans.reduce((n, x) => n + x.groups.length, 0);
     t.diagnostic(`${animals} animals in ${groups} groups, ${plans.filter(x => x.proven).length} of ${plans.length} species proven, ${(performance.now() - start).toFixed(0)} ms`);
-    assert.ok(plans.every(x => x.proven && !x.p.wrong(x.groups)));
-    assert.ok(animals > 150 && groups > 45);
+    assert.ok(plans.every(x => animalsIn(x.worth) === animalsIn(createBound(x.p).worth) && !x.p.wrong(x.groups)));
+    assert.ok(animals > 140 && groups > 40);
     const few = list.map((x, i) => fewer([plans[i], ...PRICES.map(c => plan(x, c, 40))], g => plans[i].p.worth(g.members)));
     for (const slots of [10, 30]) {
         const got = share(few, slots);

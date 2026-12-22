@@ -389,10 +389,10 @@
   background-color: var(--pink);
   color: var(--white);
 }
-.RGM_cardOn .BEAST_icon {
+.BEAST_icon.RGM_lit {
   filter: var(--white-filter);
 }
-.RGM_cardOn .BEAST_faint {
+.BEAST_faint.RGM_lit {
   color: rgba(var(--white-triplet), 0.8);
 }
 .RGM_cardOff {
@@ -512,6 +512,20 @@
 }
 .RGM_remove:hover {
   opacity: 1;
+}
+
+/* ----- the button on the Release Groups tab (header.js) */
+.RGM_header {
+  display: flex;
+  margin-right: 0.5555555556rem;
+}
+/* the game's tooltip, over the button and to its left */
+.RGM_gameTip {
+  display: flex;
+  position: absolute;
+  z-index: 1000;
+  pointer-events: none;
+  transform: translate(-100%, -100%);
 }
 
 /* last, so it wins over a part's own display */

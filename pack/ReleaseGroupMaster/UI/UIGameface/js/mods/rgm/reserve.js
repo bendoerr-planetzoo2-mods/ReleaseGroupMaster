@@ -72,10 +72,11 @@ export function createReserve(env) {
         r.names[0].set(r.speciesName);
         r.names[1].set(r.typeName);
         r.worth = el('BEAST_strong');
+        r.coin = ui.icon(CREDITS, 'RGM_coin');
         r.said = ui.textBox('RGM_state', ROOM.State);
         add(r.root, add(el('BEAST_cell RGM_cTick'), r.tick), add(el('BEAST_cell RGM_cPicture'), r.picture), add(el('BEAST_cell RGM_cSpecies'), r.names[0].root),
             add(el('BEAST_cell RGM_cType'), r.names[1].root), el('BEAST_cell RGM_cAnimals', number(r.animals)),
-            add(el('BEAST_cell RGM_cCredits'), r.worth, ui.icon(CREDITS, 'RGM_coin')), add(el('BEAST_cell RGM_cState'), r.said.root));
+            add(el('BEAST_cell RGM_cCredits'), r.worth, r.coin), add(el('BEAST_cell RGM_cState'), r.said.root));
         r.root.addEventListener('click', () => {
             if (!free(r)) return;
             r.picked = !r.picked;
@@ -88,6 +89,8 @@ export function createReserve(env) {
         ui.setClass(r.root, 'BEAST_on', r.picked);
         ui.setClass(r.root, 'BEAST_off', r.gone);
         ui.setClass(r.root, 'RGM_free', free(r));
+        // The game restyles only what a class is set on, not what is inside it
+        ui.setClass(r.coin, 'RGM_lit', r.picked);
         ui.setClass(r.tick, 'RGM_ticked', r.picked || r.state === 'released');
         ui.setClass(r.tick, 'RGM_done', r.state === 'released');
         ui.setClass(r.said.root, 'BEAST_good', r.state === 'released');

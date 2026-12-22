@@ -1,6 +1,6 @@
 # Release Group Master: spec (2026-12-21)
 
-Status: draft 6: what the release 1 plan's reading of the code changed: the autosave after a run (4.2a), how the button knows a reserve (2.2), where the park engine runs (5.2), and reading animals by ID (3.4a). Draft 5 was: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) and the research in section 13. No choice is open.
+Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to meet the gene limits (3.5), diversity is worked out from the genes (3B.5, 3B.6), animals are read by ID (3.4a), and the game's own refusals come from an empty group (3.4b). Draft 6 was what the release 1 plan's reading of the code changed: the autosave after a run (4.2a), how the button knows a reserve (2.2), where the park engine runs (5.2), and reading animals by ID (3.4a). Draft 5 was: animals tagged Keep are left out (3.4), Reserve Release is built first (12.1), and the optimizer is rebuilt on the mathematics and tested (3B). Draft 4 was every limit read from the game's files (3.5), the diversity rule proven (3B.5), and how animals are matched (3.4a), from session S2. Draft 3 was releasing without the cutscene by default, with a setting to play it (4.3), and limits read live, per species (3.5). Draft 2 was the owner's answers to draft 1's choices (12.1), the genetics limits and the optimizer (3B). Built from the owner's shape, data sessions S1 and S2 (`Helix\cache\rgm-probe\FINDINGS.md`) sessions S3 to S5 ([report](experiments/2026-12-21%20Sessions%20S3%20to%20S5.md)) and the research in section 13. No choice is open.
 
 ## 1. Bottom line
 
@@ -52,22 +52,26 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 
 | Left out | Why | Source |
 |---|---|---|
-| Listed on the Market (`auctionTimerSeconds` over 0) | The server refuses to finalize a group with a listed member (code 5), though the game's edit dialog lets it in | S1 3.9; TCM `deskrows.js` |
-| Greyed out by the game (`disabled`, with its `warningTooltip`) | The game's own rules: sick, injured, pregnant, too old, infertile, bought for cash, a gene too low, diversity to the group too low, the group already has enough of that sex or of juveniles, can't be released | S1 3.2; the game's `releasegroups_animalwarning_*` texts |
-| Moving | Not in storage yet | TCM `deskrows.js` |
-| Tagged Keep in Storage (`storageTag` 4) | The player marked it to stay. Releasing the most animals can otherwise take a whole herd, its best included | TCM `deskrows.js` |
-| In a pending group already | Owned by that group | S1 3.8 |
+| Listed on the Market (`bForSale`) | The server refuses to finalize a group with a listed member (code 5), though the game's edit dialog lets it in. It isn't counted as stored either | S1 3.9; S4 |
+| Refused by the game: injured, sick, pregnant, too old, infertile, bought for cash, not for release | The game's own rules | An empty group (3.4b) |
+| Tagged Keep in Storage (`storageTag` 4) | The player marked it to stay. Releasing the most animals can otherwise take a whole herd, its best included | An empty group (3.4b) |
+| Of a species not researched yet | The game locks it in the create window | The create window's species list |
+| Fits no group | A gene under the limit of every type, or no partners left | The plan |
 
-3.4a. **Matching storage to the release dialog:** a Storage row has vitality (`size` in the data), the listing timer and the storage tag, but numbers its animals by position. The release dialog has the permanent ID, without vitality, listing or tag. RGM joins them by species, name, sex, longevity, fertility and immunity. In S2 that was unique for all but one pair of 222 animals. When rows can't be told apart, RGM leaves them all out if any is listed or tagged Keep. Reading each animal by its permanent ID would make this matching unnecessary: Zoo Breeding Master does it in a zoo, and session S4 tries it in the hub.
+- An animal in one of the player's own unfinished groups, or still moving into storage: not checked yet. If the plan takes one, Form stops with a reason and deletes its own group (3.7).
+
+3.4a. **Reading the animals:** each by its permanent ID (proven in S4). `GetAnimalsThatCanBeReleasedForSpecies` gives a species' animals, `GetMarketAnimalCompareMatesData` each one's four genes, age group and listing, `GetMarketAnimalGenes` its gene letters.
+
+3.4b. **The empty group:** the game's refusals and the storage tag are only in the edit window. So each species that could make a group gets an empty pending group for a moment: made, opened, read and deleted. One group of a type with both sexes, or one for each sex. The player sees the game's "Saving" mark meanwhile. Whatever happens, the empty group is deleted, also when the player leaves the screen.
 
 3.5. **What a group must meet,** per species and type:
 
 | Limit | Example | How common |
 |---|---|---|
 | Exact numbers of males and females | Lion, Pride: 1 male, 3 females | Every type but shoals. Groups have 1 to 10 animals; 91 of 197 types need just one |
-| Minimum averages of longevity, fertility and immunity | Lion, Pride: 40%, 25%, 30% | 160 of 197 types have at least one gene limit, diversity included |
-| Minimum genetic diversity of the group | Lion, Pride: 35% | 63 of 197 types, 20 to 50%. One animal alone counts as 100% |
-| Shoals: a number of animals of any sex, and one more minimum | Clownfish: 15 animals; 30 | 20 types. What the second number limits isn't known yet |
+| Minimum longevity, fertility and immunity, **for each animal** (proven in S4: the game greys out every animal under the limit, whatever the average) | Lion, Pride: 40%, 25%, 30% | 160 of 197 types have at least one gene limit, diversity included |
+| Minimum genetic diversity, the group's average | Lion, Pride: 35% | 63 of 197 types, 20 to 50%. One animal alone counts as 100% |
+| Shoals: a number of animals of any sex, and the shoal's least health | Clownfish: 15 animals; 30 | 20 types. Not planned in release 1 |
 
 - **Source:** the game's `wildterritorysettings` files, one per species, in `GameMain\Main.ovl` (217 types, 105 species; build 1.0.15.1072384). They match S1's groups, the web guide, and the five types read live in S2. The table is `Helix\cache\rgm-probe\wts\release-group-limits.csv`; it is for planning and tests, and is never committed.
 - **No limit asks for juveniles.** A juvenile counts as its sex (S1: a Masai giraffe mixed group of 2 males and 4 females held 3).
@@ -102,7 +106,7 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 | 31 | One animal alone, or groups without limits | Counting |
 | 18 | One animal alone, or one male and one female (50% diversity) | Matching, exact |
 | 36 | Groups of 3 to 10 with limits, or a mix of kinds | Exact when the herd is small; else a search with a proof (3B.4) |
-| 20 | Shoals | Counting, once the second number is known (3.5) |
+| 20 | Shoals | Not planned in release 1 (3.5) |
 
 3B.4. **Steps, per species:**
 
@@ -126,11 +130,12 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 
 - The missed animals are counted against the best plan any method found in the test. Over the 324 larger herds, 89% of this method's plans were proven the best.
 - Where it falls short: large groups in herds with weak genes (vultures, gorillas, Indian elephants). On the 12 hardest species it found 2,261 of the best known 2,266 animals in 0.3 s a herd, but could prove only 39% of its plans. More time helped little.
-- The pair values are simulated to resemble ten measured giraffes (mean 0.42 against 0.44). The times are from Node on the owner's computer; the game's page is not measured yet.
+- These tests held the group's averages to the gene limits, as draft 6 did. With each animal held to them (3.5), the planning code's own tests still match the exact plan.
+- The pair values are simulated to resemble ten measured giraffes (mean 0.42 against 0.44). The times are from Node on the owner's computer. In the game, all 17 species of the owner's storage were planned about 15 s after the page opened, reading included (S5).
 
-3B.5. **Diversity:** a pair of animals has one value, the same both ways. A member's diversity is the average of its pair values with the other members, and the group's is the average over its members. The group averages of the genes are plain averages too. Proven in S2 on ten Masai giraffes, to eight decimals.
+3B.5. **Diversity:** a pair of animals has one value, the same both ways. A member's diversity is the average of its pair values with the other members, and the group's is the average over its members. Proven in S2 on ten Masai giraffes, to eight decimals.
 
-3B.6. **Measuring pairs:** the game shows a storage animal's diversity to the group being edited. With one animal alone in a scratch pending group, every other animal's value is its pair value with that one. So one pass per animal measures every pair, and the scratch group is then deleted. Pair values are kept while the page is open, since a pair's value doesn't change. S2 measured ten animals this way with the game's dialog closed, at 0.4 s an animal; the pace can be tightened. Only species with a type that has a diversity limit, and enough animals for it, need measuring: 76 of S2's 222 animals.
+3B.6. **A pair's value from the genes:** the number of the two animals' 48 gene letters that differ, place by place, divided by 60. It fits all 130 values S2 measured, to 4e-8 (S4). So nothing is measured in the game.
 
 3B.7. **Speed:** the search runs on the page in slices, as ZBM's does, with a time limit of 0.3 s per species to start from. Most species stop far sooner, on a proof.
 
@@ -161,17 +166,19 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 
 5.1. **Hub engine** (Lua; called from the page's events, which is where the game's own Release Groups handlers run, S1 3B):
 
-| Step | Calls (the Release Groups screen's own methods) | Checks |
+| Step | Calls (`wildterritory`, with RGM's own group's ID) | Checks |
 |---|---|---|
-| Create | `_SelectSpeciesToCreate(species)`, `_SelectSocialGroupToCreate(type)`, `_ConfirmGroupCreation()` | A new pending group (`G#n`) appears in `groups` |
-| Fill | `SelectReleaseGroup(id)`, `_EditCurrentGroup()`, then per animal `_SelectAnimalInCurrentGroup(animalGUID)` | Each animal is in `editGroupData.animals.selected`; the requirements read complete |
-| Save | `_SaveCurrentGroup()` | Always after filling: an edit starts from the saved state (S1 3.8) |
-| Finalize | `_OpenCommitGroupModal()`, `_ConfirmCommitGroup()` | The group becomes a finalized GUID. A server error (BEAST E7) stops that group; code 5 means a member is listed |
-| On a failure | Delete the pending group (`_ConfirmDeleteGroup()`) | The row says why |
+| Create | `CreateNewPendingReleaseGroup(species, type)` | `PendingGroupCreated` brings the ID (`G#n`), a frame or two later |
+| Fill | The tab's `SelectReleaseGroup(id)`, `StartEditingPendingReleaseGroup(id)`, then per animal `ChangePendingReleaseGroupAnimalSelection(id, animalGUID)` | The group is still the selected one |
+| Save | `SaveChangesToPendingReleaseGroup(id)` | `PendingGroupUpdated` with the ID, then the tab's `selectedGroup.disableCommitGroup` is false: every limit is met. Always after filling: an edit starts from the saved state (S1 3.8) |
+| Finalize | `UpdatePendingGroupCommitModalContext(id)`, `CommitPendingReleaseGroup(id)` | `PendingGroupCommitted` with the finished group's new ID. A refusal is only a server error (BEAST E7) of request 49; with a listed member it was code 5 in S1 and 13 in S6 |
+| On a failure | `DeletePendingReleaseGroup(id)`, also for a group that comes only after RGM has given up | `PendingGroupDeleted`. The row says why |
 | Read limits (3.5) | `_SelectSpeciesToCreate(species)`, then `_SelectSocialGroupToCreate(type)` per type | `createGroupData.requirements` holds the type's limits. The dialog can be closed (S2) |
-| Measure pairs (3B.6) | A scratch pending group: add one animal, read every other animal's `geneticDiversity`, remove it; delete the group at the end | The values change after each step |
+| Read refusals and tags (3.4b) | An empty pending group: create, select, `StartEditingPendingReleaseGroup(id)`, read `editGroupData.animals.unselected`, delete | The animals show in the window; the server's message says the group is gone |
 
 5.1a. Each step waits for the game's answer, never a fixed time. BEAST's global action pause (TCM spec 8.2) comes between groups.
+
+5.1b. **RGM never touches a group it didn't make.** The tab's own functions (`_SaveCurrentGroup()` and the others) work on whichever group is selected, and the player can select another at any time. So RGM uses the calls below them, which take an ID. The group has to stay selected while it is filled, because there is one edit at a time; when the player selects another, RGM stops and deletes its own.
 
 5.2. **Park engine** (Lua; it runs on BEAST's park tick, and the page's events only queue work. A hub page's event reaches the hub's world, even in a park: the HUD's handler fails there and the server refuses the bare call, code 13. A `before` hook on `GameHelpers.ModeHelper.Advance` is proven to work, and is the way back if the tick isn't; S1 3.15, 3.16):
 
@@ -227,11 +234,13 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 
 10.1. Testing in Franchise is fine, any action, forming and releasing groups included. Forming and releasing need an online Franchise.
 
-10.2. **Session S2** (2026-12-21) answered what the plan needed: live limits, the diversity rule, measuring with the dialog closed, a bare release's animals, and how rows match. One gap is left: what a shoal's second number limits.
+10.2. **Session S2** (2026-12-21) answered what the plan needed: live limits, the diversity rule, measuring with the dialog closed, a bare release's animals, and how rows match.
+
+10.3. **Sessions S3 to S5** (2026-12-21) tried both pieces in the game: [report](experiments/2026-12-21%20Sessions%20S3%20to%20S5.md). Its section 6 lists what isn't checked yet.
 
 ## 11. Grades
 
-11.1. Facts are **proven** when S1 saw them in game (build 1.0.15.1072384), **offline** when read from the game source pack (build 27267441) or another mod's code, else marked "not known".
+11.1. Facts are **proven** when a session saw them in game (build 1.0.15.1072384), **offline** when read from the game source pack (build 27267441) or another mod's code, else marked "not known".
 
 ## 12. Choices
 
@@ -242,7 +251,7 @@ Status: draft 6: what the release 1 plan's reading of the code changed: the auto
 | a | The gene score | The V, L, F, I mean with the exhibit rule: RGM's own copy of the formula |
 | b, c | Which groups, and how many | The plan that releases the most animals, then the lowest genes (3.3), by set packing with a proof where one is possible (3B); the cart decides what is formed |
 | d | Listed animals | Left out, with how many. Sick and injured ones too: the game greys them out |
-| e | Genetics limits and diversity | Every group meets its type's minimums, diversity included (3.5, 3B) |
+| e | Genetics limits and diversity | Every animal meets its type's gene minimums, and the group its diversity (3.5, 3B) |
 | f | The release cutscene | Off by default, with a setting to play it (4.3a) |
 | g | Where the Planner opens | A button in the Release Groups tab's header, like TCM's |
 | h | Where Reserve Release opens | The reserve's left toolbar, like ZBM's in a zoo |

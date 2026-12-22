@@ -45,11 +45,12 @@ test('a group shows its type, its animals by sex, and its means', async () => {
 });
 
 test('animals that can\'t go are left out and counted by why, and pair values stay with their animals', async () => {
-    const list = animals('b', 6, i => ({ out: i < 2 ? 'Tagged Keep' : i === 2 ? 'Animal is pregnant' : null }));
+    const list = animals('b', 7, i => ({ out: i < 2 ? 'Tagged Keep' : i === 2 ? 'Animal is pregnant' : i === 6 ? 'listed' : null, away: i === 6 }));
     const asked = new Set();
     const { p } = setUp({ Bear: { animals: list, types: [named(type('pair', 1, 1, 0, 0, 0, 0.5), 'Pair')], pairs: (a, b) => { asked.add(a).add(b); return (a === 4 && b === 3) || (a === 3 && b === 4) ? 1 : 0; } } });
     await p.open();
-    assert.deepEqual([...p.species()[0].out], [['Tagged Keep', 2], ['Animal is pregnant', 1]]);
+    assert.deepEqual([...p.species()[0].out], [['Tagged Keep', 2], ['Animal is pregnant', 1], ['listed', 1]]);
+    assert.equal(p.species()[0].animals, 6, 'one that isn\'t in storage now isn\'t counted there');
     assert.deepEqual(ids(p.proposed()), ['b4+b3']);
     assert.ok([0, 1, 2].every(i => !asked.has(i)), 'nothing is asked about the ones left out');
     assert.equal(p.species()[0].spare, 1);

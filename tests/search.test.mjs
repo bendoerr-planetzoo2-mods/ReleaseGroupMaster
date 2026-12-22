@@ -57,12 +57,32 @@ test('big groups: 40 animals in packs of 8', () => {
     assert.ok(animalsIn(r.value.worth) >= animalsIn(createBound(p).worth) - 8, `${animalsIn(r.value.worth)} of ${animalsIn(createBound(p).worth)}`);
 });
 
-test('why lowest first isn\'t enough: every 0 goes with a 40', () => {
-    const animals = [0, 0, 0, 0, 0.4, 0.4, 0.4, 0.4].map(fertility => ({ female: true, genes: { vitality: 0, longevity: 0, fertility, immunity: 0 } }));
-    const p = createProblem({ animals, types: [type('two', 0, 2, 0, 0.15)] });
-    const groups = fill(p, [4], random(1));
+test('the choosiest type gets its animals first, also when they have the lowest scores', () => {
+    const animals = [0, 0, 0.4, 0.4].map(fertility => ({ female: true, genes: { vitality: fertility ? 0 : 1, longevity: 0, fertility, immunity: 0 } }));
+    const p = createProblem({ animals, types: [type('any', 0, 2), type('choosy', 0, 2, 0, 0.15)] });
+    const groups = fill(p, [1, 1], random(1));
     assert.equal(p.wrong(groups), null);
-    assert.equal(groups.length, 4);
+    assert.deepEqual(groups.map(g => [g.type.id ?? g.type.name, g.members.slice().sort()]).sort(), [['any', [0, 1]], ['choosy', [2, 3]]]);
+});
+
+test('a tight mix is filled every time', () => {
+    // Exactly as many good ones as the choosy type needs, with the lowest scores or with the highest
+    for (const best of [0, 1]) {
+        const animals = Array.from({ length: 60 }, (_, i) => ({ female: true, genes: { vitality: i % 2 ? 1 - best : best, longevity: 0, fertility: i % 2 ? 0 : 0.4, immunity: 0 } }));
+        const p = createProblem({ animals, types: [type('any', 0, 2), type('choosy', 0, 3, 0, 0.15)] });
+        let looks = 0;
+        const counted = { ...p, short: (t, m) => { looks += 1; return p.short(t, m); } };
+        for (let seed = 1; seed <= 10; seed++) assert.equal(p.wrong(fill(counted, [15, 10], random(seed))), null);
+        assert.ok(looks <= 10 * 25, `${looks} looks: the choosy type is served first, so nothing has to be swapped`);
+    }
+});
+
+test('the search goes on until its plan is proven', () => {
+    const p = createProblem({ ...herd(40, random(8), { quality: 0.45 }), types: SPECIES.twos });
+    const all = search(p, random(1));
+    let r;
+    for (let k = 0; k < 400 && !(r = all.next()).done; k++);
+    assert.ok(!r.done || r.value.proven, 'it never gives up early');
 });
 
 test('a mix that can\'t be filled ends', () => {
@@ -101,7 +121,7 @@ test('in slices: each short, rests between, one answer, and none once cancelled'
         let t = 0;
         return { now: () => (t += 1), setTimeout: (fn, ms) => waiting.push({ fn, ms }), waiting, time: () => t };
     };
-    const p = createProblem({ ...herd(40, random(8), { quality: 0.35 }), types: SPECIES.pride });
+    const p = createProblem({ ...herd(40, random(8), { quality: 0.45 }), types: SPECIES.twos });
     const env = make(), done = [];
     planInSlices(p, random(1), env, plan => done.push(plan), { ms: 60, sliceMs: 6, restMs: 10 });
     assert.equal(done.length, 0, 'nothing is worked out in the call itself');

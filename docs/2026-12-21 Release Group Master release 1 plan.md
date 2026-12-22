@@ -1,6 +1,6 @@
 # Release Group Master: release 1 plan (2026-12-21)
 
-Status: approved. Builds release 1 of the [spec](2026-12-21%20Release%20Group%20Master%20spec.md) (draft 6).
+Status: approved. Builds release 1 of the [spec](2026-12-21%20Release%20Group%20Master%20spec.md) (draft 7).
 
 ## 1. Bottom line
 
@@ -140,18 +140,18 @@ It uses about eight of the owner's 30 finished groups.
 | i | The game sends a message for each step of a group: `PendingGroupCreated`, `PendingGroupUpdated`, `PendingGroupCommitted`, `CommittedGroupCreated`, `PendingGroupDeleted`, with its ID | Offline (the game's own objectives use three of them; all five names are in the game's program) |
 | j | `GetAnimalsThatCanBeReleasedForSpecies` gives a species' animals that may be released, by ID, with name, sex and age. No group is needed for it | Offline (`editors.wildterritory.releasegroupstoragemode.lua` 402); tried in S4 |
 
-6.3. **Not proven yet, and where it is checked:**
+6.3. **What wasn't proven when this plan was approved,** where it was checked, and the answer ([report](experiments/2026-12-21%20Sessions%20S3%20to%20S5.md)):
 
-| # | Question | Session | If the answer is no |
-|---|---|---|---|
-| a | Does a release work from BEAST's park tick? | S3 | The engine runs from `ModeHelper.Advance` (3.2) |
-| b | Is `creditsValue` there before the Release Groups tab is opened? | S3 | RGM asks for the update the tab asks for (6.2 e); failing that, a row shows its reward once released, and there is no total |
-| c | Does a release work while the reserve is paused? | S3 | The run waits until time runs |
-| d | Do the by-ID reads (6.2 g) work in the hub? | S4 | Animals are matched to Storage's rows, as spec 3.4a says |
-| e | Can the species with stored animals, and their animals, be read without making a scratch group for each? | S4 | One scratch group a species, made when its plan is asked for |
-| f | Does a scratch group take a slot, and what happens with none free? | S4 | The Planner says how many slots are free, and plans nothing at none |
-| g | How fast can pair values be read? 0.4 s an animal is proven; 76 of S2's animals take 30 s at that pace | S4 | Species without a diversity limit are planned first; the others arrive as they are measured |
-| h | What does a shoal's second number limit? | S4 | Shoals are left out of release 1, and the species list says so |
+| # | Question | Session | If the answer is no | Answer |
+|---|---|---|---|---|
+| a | Does a release work from BEAST's park tick? | S3 | The engine runs from `ModeHelper.Advance` (3.2) | Yes |
+| b | Is `creditsValue` there before the Release Groups tab is opened? | S3 | RGM asks for the update the tab asks for (6.2 e); failing that, a row shows its reward once released, and there is no total | No. RGM asks for the update, and has to name the reserve first |
+| c | Does a release work while the reserve is paused? | S3 | The run waits until time runs | Yes |
+| d | Do the by-ID reads (6.2 g) work in the hub? | S4 | Animals are matched to Storage's rows, as spec 3.4a says | Yes |
+| e | Can the species with stored animals, and their animals, be read without making a scratch group for each? | S4 | One scratch group a species, made when its plan is asked for | The animals yes; the game's refusals and the storage tag no. So one empty group a species, or one for each sex |
+| f | Does a scratch group take a slot, and what happens with none free? | S4 | The Planner says how many slots are free, and plans nothing at none | It does, until it is deleted (S6). None free: RGM makes none, as the game's own tab, and says so (tests only) |
+| g | How fast can pair values be read? 0.4 s an animal is proven; 76 of S2's animals take 30 s at that pace | S4 | Species without a diversity limit are planned first; the others arrive as they are measured | Not needed: diversity follows from the genes (spec 3B.6) |
+| h | What does a shoal's second number limit? | S4 | Shoals are left out of release 1, and the species list says so | The shoal's least health. Shoals stay out of release 1 |
 
 ## 7. Do not touch
 
@@ -185,6 +185,10 @@ It uses about eight of the owner's 30 finished groups.
 | 9.3 | P4, P5 | The Planner's page and the Form engine come before S4 and P3. The storage reader is a plug: `planner.js` says what it has to give | They rest on calls S1 and S2 proved. What is left for after S4 is the reader, the header button and the page's registration |
 | 9.4 | P5 | Form waits for the game's own messages, not for changes on the screen | 6.2 i. To be seen in the hub in S4 |
 | 9.5 | P4 | With fewer slots than groups, all species share the slots, and one species shows its own best plan. An animal that is in the cart by one plan can't go in by the other | With 10 slots shared, small groups would vanish from their own species' page |
+| 9.6 | P1, P2 | The gene limits hold for each animal, not for the group's average. The model, the bound, the exact plan and the search follow | S4: the edit window greys out every animal under a limit (spec 3.5) |
+| 9.7 | P3 | No pairs are measured: the page works diversity out from the gene letters. The empty group is made for the game's refusals and the storage tag instead | S4: 6.3 e and g |
+| 9.8 | S5 | Animals tagged Keep, pregnant or sick weren't seen left out, and the plan wasn't held against the finalize window number by number | The player has set no tags, and no line read named a sick or pregnant animal. RGM confirms the finalize window at once |
+| 9.9 | P5 | Form uses the calls below the tab's functions, with its own group's ID, and knows a finished group by `PendingGroupCommitted` | The tab's functions work on the selected group, which the player can change (spec 5.1b) |
 
 ## 10. Sources
 

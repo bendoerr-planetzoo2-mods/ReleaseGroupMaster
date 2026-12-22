@@ -21,6 +21,9 @@ end
 local function groups()
 	return require("RGM.Groups")
 end
+local function storage()
+	return require("RGM.Storage")
+end
 
 -- The game calls everything it finds in here, so it holds only BEAST's names
 local BEASTEntry = {
@@ -36,7 +39,11 @@ local BEASTEntry = {
 			needsBEAST = "0.1",
 			overlay    = "ReleaseGroupMaster/UI/ReleaseGroupMasterUI",
 			park       = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/park.js" } },
-			pages      = { { name = "Reserve", title = "RGM Reserve Release", icon = "img/icons/IconReleaseToWild.svg", width = 78, where = "park" } },
+			hub        = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/hub.js" } },
+			pages      = {
+				{ name = "Reserve", title = "RGM Reserve Release", icon = "img/icons/IconReleaseToWild.svg", width = 78, where = "park" },
+				{ name = "Planner", title = "RGM Group Planner", icon = "img/icons/IconReleaseToWild.svg", width = 98, where = "hub" },
+			},
 			settings   = { { key = "cutscene", type = "boolean", default = false, help = "Play release cutscene" } },
 			tick       = { where = "park", fn = function() reserve().Tick() end },
 			onWorld    = function(event) reserve().OnWorld(event) end,
@@ -45,6 +52,7 @@ local BEASTEntry = {
 					reserve().Attach(view, pause)
 				else
 					groups().Attach(view)
+					storage().Attach(view, pause)
 				end
 			end,
 		})
@@ -63,8 +71,16 @@ local BEASTEntry = {
 		})
 		-- The Release Groups tab: its frames, and the player leaving it
 		local TAB = "StartScreen.Globe.ReleaseGroupsHubMode"
-		add({ module = TAB, func = "Advance", before = function(mode) groups().Tick(mode) end })
-		add({ module = TAB, func = "TransitionOut", before = function(mode) groups().OnLeave(mode) end })
+		add({ module = TAB, func = "Advance", before = function(mode)
+			if not storage().Checking() then
+				groups().Tick(mode)
+			end
+			storage().Tick(mode, groups().Busy())
+		end })
+		add({ module = TAB, func = "TransitionOut", before = function(mode)
+			groups().OnLeave(mode)
+			storage().OnLeave(mode)
+		end })
 	end,
 }
 

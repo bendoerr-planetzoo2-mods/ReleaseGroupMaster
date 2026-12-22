@@ -36,14 +36,15 @@ test('the gene score: the mean of the four genes, or of an exhibit animal\'s two
     assert.deepEqual([shownScore(a), shownScore({ genes: {} }), geneScore({ genes: { vitality: 7 } })], [55, null, null]);
 });
 
-test('a limit holds at its number, and not just under it', () => {
+test('a limit holds for each animal, at its number and not just under it', () => {
     for (const [gene, place] of [['longevity', 1], ['fertility', 2], ['immunity', 3]]) {
         const at = v => animal(false, ...[1, 2, 3].map(k => (k === place ? v : 0)));
         const limit = { ...type('t', 2, 0), [gene]: 0.25 };
-        const p = createProblem({ animals: [at(0), at(Math.fround(0.5)), at(Math.fround(5 / 12)), at(Math.fround(7 / 12))], types: [limit] });
-        assert.equal(p.short(limit, [0, 1]), 0, `${gene}: a mean of exactly 25%`);
-        assert.ok(p.short(limit, [0, 2]) > 0, `${gene}: just under`);
-        assert.equal(p.short(limit, [0, 3]), 0, `${gene}: just over`);
+        const p = createProblem({ animals: [at(1), at(Math.fround(0.25)), at(Math.fround(2.99 / 12)), at(Math.fround(4 / 12))], types: [limit] });
+        assert.equal(p.short(limit, [1, 3]), 0, `${gene}: exactly 25%, and over`);
+        assert.ok(p.short(limit, [0, 2]) > 0, `${gene}: a high one doesn't make up for one just under`);
+        assert.deepEqual(p.males, [2, 1, 3, 0].filter(i => i !== 2), 'an animal that no type takes is left out');
+        assert.equal(p.fits(type('girls', 0, 1), 0), false, 'nor does a type take the other sex');
     }
 });
 
@@ -115,7 +116,17 @@ test('no plan beats the bound, and herds with no limits reach it', () => {
 test('the bound leaves out what the genes can\'t reach', () => {
     const t = type('t', 2, 0, 0.5);
     const p = createProblem({ animals: [animal(false, 0.6), animal(false, 0.5), animal(false, 0), animal(false, 0)], types: [t] });
-    assert.equal(animalsIn(createBound(p).worth), 2, 'two groups would need a longevity of 2 in all; there is 1.1');
+    assert.equal(animalsIn(createBound(p).worth), 2, 'only two animals reach the limit');
+});
+
+test('the bound leaves enough animals for each type', () => {
+    // Four animals, and groups of 1, 1 and 2 to use them all; but only one animal is good enough for
+    // either of the single ones
+    const types = [type('a', 1, 0, 0.5), type('b', 1, 0, 0, 0.5), type('c', 2, 0, 0, 0, 0.5)];
+    const other = animal(false, 0, 0, 0.6);
+    const p = createProblem({ animals: [animal(false, 0.6, 0.6, 0), other, other, other], types }), b = createBound(p);
+    assert.equal(animalsIn(b.worth), 3);
+    assert.ok(b.mixes(20).every(c => c[0] + c[1] <= 1), 'no mix asks for that animal twice');
 });
 
 test('the bound counts only the pairs that can be made', () => {
@@ -139,7 +150,7 @@ test('a type for one animal counts only those that meet its limits', () => {
 test('the mixes come best first, and each fits the herd', () => {
     const p = createProblem({ ...herd(30, random(5)), types: SPECIES.pride });
     const mixes = createBound(p).mixes(20);
-    assert.ok(mixes.length === 20);
+    assert.ok(mixes.length > 1 && mixes.length <= 20, `${mixes.length} mixes`);
     const used = mixes.map(c => c.reduce((s, n, k) => [s[0] + n * p.types[k].males, s[1] + n * p.types[k].females], [0, 0]));
     assert.ok(used.every(([m, f]) => m <= p.males.length && f <= p.females.length));
     assert.ok(used.every(([m, f], i) => !i || m + f <= used[i - 1][0] + used[i - 1][1]));
@@ -168,6 +179,7 @@ test('matching gives the exact plan for singles and pairs', () => {
 test('the most pairs at once', () => {
     // a goes with x and y, b only with x
     const ok = [[0, 2], [0, 3], [1, 2]];
-    const p = createProblem({ animals: [animal(false), animal(false), animal(true), animal(true)], types: [], pairs: (a, b) => (ok.some(([m, f]) => (m === a && f === b) || (m === b && f === a)) ? 1 : 0) });
-    assert.equal(mostPairs(p, type('pair', 1, 1, 0, 0, 0, 0.5)), 2);
+    const pair = type('pair', 1, 1, 0, 0, 0, 0.5);
+    const p = createProblem({ animals: [animal(false), animal(false), animal(true), animal(true)], types: [pair], pairs: (a, b) => (ok.some(([m, f]) => (m === a && f === b) || (m === b && f === a)) ? 1 : 0) });
+    assert.equal(mostPairs(p, pair), 2);
 });

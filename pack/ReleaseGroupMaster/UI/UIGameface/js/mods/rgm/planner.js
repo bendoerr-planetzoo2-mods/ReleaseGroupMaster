@@ -13,8 +13,9 @@ const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
 // source: {
 //   species() -> promise of { species: [{ id, name, picture }], slots: { used, total } },
-//   read(id) -> promise of { animals: [{ id, name, female, stage, genes, exhibit, out }], types, pairs(a, b) },
-//       one at a time; out is why an animal can't be planned, or null; a type is model.js's with a name
+//   read(id) -> promise of { animals: [{ id, name, female, stage, genes, exhibit, out, away }], types, pairs(a, b) },
+//       one at a time; out is why an animal can't be planned, or null; away: it isn't in storage now; a
+//       type is model.js's with a name
 //   make(group) -> promise of { ok, why, unsure }; unsure: the game may still finish it }
 // env: { now(), setTimeout, pause() (seconds between groups made), changed(what) }: 'plan' when what is
 // proposed has changed, 'cart' when only the cart has
@@ -68,7 +69,7 @@ export function createPlanner(source, env) {
         if (mine !== turn) return;
         const stored = data.animals.filter(a => !left.has(a.id));
         const animals = stored.filter(a => !a.out);
-        s.animals = stored.length;
+        s.animals = stored.filter(a => !a.away).length;
         s.out = new Map();
         for (const a of stored) if (a.out) s.out.set(a.out, (s.out.get(a.out) || 0) + 1);
         // The pair values are asked by the animals' places in the whole list
@@ -79,6 +80,7 @@ export function createPlanner(source, env) {
         s.best = await plan(s, 0);
         const own = fewer([s.best], g => s.problem.worth(g.members));
         s.own = groupsOf(s, own[Math.min(free(), own.length - 1)].groups);
+        s.cut = s.own.length < s.best.groups.length;       // by too few free slots
         s.spare = animals.length - s.best.groups.reduce((n, g) => n + g.members.length, 0);
         s.status = 'ready';
         env.changed('plan');

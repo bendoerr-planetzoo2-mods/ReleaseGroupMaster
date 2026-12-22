@@ -21,9 +21,11 @@ export function exact(p, members) {
     // The groups by their lowest animal. best[set] is the best worth using only the animals in the set
     const groups = Array.from({ length: n }, () => []);
     for (const type of p.types) {
-        if (type.males > males.length || type.females > females.length) continue;
-        for (const m of choose(males, type.males)) {
-            for (const f of choose(females, type.females)) {
+        const fit = list => list.filter(i => p.fits(type, members[i]));
+        const m2 = fit(males), f2 = fit(females);
+        if (type.males > m2.length || type.females > f2.length) continue;
+        for (const m of choose(m2, type.males)) {
+            for (const f of choose(f2, type.females)) {
                 const places = [...m, ...f], who = places.map(i => members[i]);
                 const worth = p.worth(who);
                 if (worth <= 0 || p.short(type, who) > 0) continue;
