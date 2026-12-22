@@ -27,9 +27,11 @@ local G, tSent, fnMake, Groups
 local function note(s) G.tLog[#G.tLog + 1] = s end
 local function soon(n, fn) G.tDue[#G.tDue + 1] = { n = G.nClock + n, fn = fn } end
 local function message(sEvent, sId)
+	G.bTelling = true
 	for _, fn in ipairs(G.tReceivers) do
 		fn({ { sEvent = sEvent, sReleaseGroupGUID = sId } })
 	end
+	G.bTelling = false
 end
 
 -- The tab. The player can select another group at any time
@@ -106,6 +108,7 @@ api = {
 		MsgType_PlanetHubReleaseGroupMessage = 7,
 		RegisterGlobalReceiver = function(_, fn) G.tReceivers[#G.tReceivers + 1] = fn end,
 		UnregisterGlobalReceiver = function(_, fn)
+			check(not G.bTelling, "the listener isn't taken off while the game hands out messages")
 			for i = #G.tReceivers, 1, -1 do
 				if G.tReceivers[i] == fn then table.remove(G.tReceivers, i) end
 			end
@@ -325,6 +328,17 @@ G.tPending.P = { "mine" }
 message("PendingGroupCreated", "P")
 run(1)
 theirs("the player makes a group after RGM's never came")
+-- The same with the tab closed: only the next message ends the wait
+open({ bFull = true })
+fnMake("k", "Oryx", 3, "a,b")
+run(0.1)
+Groups.OnLeave(mode)
+G.nClock = G.nClock + 60
+G.tPending.P = { "mine" }
+message("PendingGroupCreated", "P")
+run(1)
+theirs("the player makes a group long after the tab was closed")
+check(#G.tReceivers == 0, "and nothing listens any more")
 open({ bFull = true })
 fnMake("k1", "Oryx", 3, "a,b")
 run(10.4)
