@@ -26,12 +26,15 @@ AI agents wrote most of Release Group Master's code and documents, at Ben Doerr'
 > [!NOTE]
 > There's no download yet. Release Group Master is still being built.
 
-You need [BEAST](https://github.com/bendoerr/BEAST) and a franchise played online.
+You need [BEAST](https://github.com/bendoerr/BEAST), in its newest version, and a franchise played online. Early test builds of BEAST 0.1 lack parts Release Group Master needs.
 
 1. Close the game.
 2. Install BEAST, as its README says.
 3. Put the `ReleaseGroupMaster` folder in the game's `Win64\ovldata` folder, beside `BEAST`.
 4. Start the game. The line at the bottom left of the main menu names the mods that loaded, such as `ReleaseGroupMaster 0.1`.
+
+> [!CAUTION]
+> Don't install it with PZ2QoL. PZ2QoL replaces the same game screens, and BEAST then turns its mods off there.
 
 To form groups, open the Group Planner on the Release Groups tab. To release them, open a wildlife reserve and press the Reserve Release button on the left toolbar.
 
@@ -44,7 +47,7 @@ To form groups, open the Group Planner on the Release Groups tab. To release the
 
 ## If something looks wrong
 
-- **It isn't showing up.** The line at the bottom left of the main menu marks a mod that didn't load as failed, or as skipped with the reason. If a message says BEAST's mods are off, see BEAST's README.
+- **It isn't showing up.** The line at the bottom left of the main menu marks a mod that didn't load as failed, or as skipped with the reason. If a message says BEAST's mods are off, another mod such as PZ2QoL has probably replaced the same screens. See BEAST's README.
 - **"The game has changed: … is missing".** A game update changed something the mod uses. It does nothing until it is updated.
 - **"The game didn't show the animals' storage tags".** Without the tags it can't tell which animals you keep, so it plans nothing. Close the Group Planner and open it again.
 - **"… empty group is still on the Release Groups tab".** The mod asked the game to delete a group it made, and got no answer in time. If an unfinished group is left on the tab, delete it there.
