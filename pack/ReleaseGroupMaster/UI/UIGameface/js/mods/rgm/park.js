@@ -14,7 +14,7 @@ export function nameOf(text, id, translate) {
     return t && t !== text && !/^!.*!$/.test(t) ? t : String(id || '').replace(/[[\]]/g, '').replace(/_/g, ' ').trim();
 }
 
-// The reserves Lua lists (Game.Reserves), as the player reads them, or null: not known
+// The reserves Lua lists (rgm.game.lua), as the player reads them, or null: not known
 export const reserveNames = (list, translate) => (list ? listOf(list).map(t => nameOf(t, String(t).replace('FrontEndMenu_ScenarioName_', ''), translate)) : null);
 
 // env: { engine, document, page (BEAST's), cutscene(), addButton(spec) -> remove, onReserve(fn) (calls

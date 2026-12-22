@@ -92,9 +92,8 @@ test('the wildlife reserves that suit a group, taken here or not', () => {
     p.body.all('RGM_other')[0].fire('click');
     p.all();
     assert.deepEqual([p.on(), p.facts()['Release Groups']], [[0, 1], '2'], 'the others can\'t be picked');
-    // Lua leaves them out just after a release
-    p.page.onGroups({ groups: [group('a'), group('d', { ok: false, species: 'Deer' })] });
-    assert.deepEqual([p.row(0), p.others()[1]], ['Oryx [Mixed] 6 100 Rift · Tanzania', 'Deer [Mixed] 6 Highlands']);
+    p.page.onGroups({ groups: [group('a', { reserves: ['Rift'] }), group('d', { ok: false, species: 'Deer' })] });
+    assert.deepEqual([p.row(0), p.others()[1]], ['Oryx [Mixed] 6 100 Rift', 'Deer [Mixed] 6'], 'each list says it anew');
 });
 
 test('a list that fails leaves the groups on show', () => {

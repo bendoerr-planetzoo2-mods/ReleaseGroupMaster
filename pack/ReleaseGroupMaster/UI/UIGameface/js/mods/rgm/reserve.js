@@ -191,15 +191,14 @@ export function createReserve(env) {
         }
         const list = listOf(t.groups);
         const old = new Map(rows.map(r => [r.id, r]));
-        const known = new Map(others.map(r => [r.id, r.reserves]));
         others = list.filter(g => !g.ok).map(g => ({ id: g.id, species: g.species, type: g.type, animals: g.animals, speciesName: env.names.species(g), typeName: env.names.type(g),
-            reserves: env.names.reserves(g) || known.get(g.id) || null }));
+            reserves: env.names.reserves(g) }));
         rows = list.filter(g => g.ok).map(g => {
             const r = old.get(g.id) || { id: g.id, species: g.species, type: g.type, animals: g.animals, speciesName: env.names.species(g), typeName: env.names.type(g), reserves: null, credits: null, picked: false, state: '' };
             old.delete(g.id);
-            // Lua leaves the reward and the reserves out just after a release
+            r.reserves = env.names.reserves(g);
+            // Lua leaves the reward out just after a release
             if (g.credits != null) r.credits = g.credits;
-            r.reserves = env.names.reserves(g) || r.reserves;
             return r;
         });
         // A group with a result stays in sight until the page is opened again

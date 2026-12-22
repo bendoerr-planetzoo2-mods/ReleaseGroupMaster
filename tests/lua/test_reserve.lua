@@ -76,6 +76,13 @@ local wild = {
 		return G.bLoading == true
 	end,
 	GetReleaseGroupUIData = function() return G.tGroups end,
+	IsReleaseGroupCompatibleWithWildAreaType = function(_, s, sArea)
+		if G.tSuits == nil then
+			error("no such check")
+		end
+		note("suits " .. s)
+		return string.find(G.tSuits[s], sArea, 1, true) ~= nil
+	end,
 	RequestReleaseCommittedGroup = function(_, s)
 		note("release " .. s)
 		if G.bThrow then
@@ -109,19 +116,6 @@ local ui2 = {
 	GetDataStoreElement = function(c, sKey)
 		note("credits " .. c)
 		return sKey == "creditsValue" and G.tCredits[string.match(c, "[^/]+$")] or nil
-	end,
-	GetDataStoreContextAsTable = function(c)
-		if c == "hubAnimalsData/wildAreas" then
-			note("areas")
-			return G.tAreas
-		end
-		local s = string.match(c, "^hubAnimalsData/releaseGroupsData/groups/(%w+)/suitability$")
-		check(s ~= nil, "only small lists are read whole: " .. c)
-		if G.tSuits == nil then
-			return nil
-		end
-		note("suits " .. s)
-		return { suitableWildAreas = G.tSuits[s] }
 	end,
 }
 local manager = {
@@ -521,56 +515,39 @@ run(30, nil, true)
 run(5)
 is(got("RGM_Group"), "a releasing, a released 500, b releasing, b released 500", "the run goes on after a visit to the hub")
 
--- The reserves that suit each group, by the game's names
-local AREAS = { a1 = { wildAreaUID = 0, wildAreaName = "[Highlands]" }, a2 = { wildAreaUID = 1, wildAreaName = "[Rift]" }, a3 = { wildAreaUID = 5, wildAreaName = "[Tanzania]" } }
-local function suits(n)
+-- The reserves that suit each group, by the check the game's map makes
+local tScenarios = { A = { { code = "Zoo_1", label = "[Zoo]" }, { sWildAreaName = "Wild_6", label = "[6 Tanzania]" } }, B = { { sWildAreaName = "Default", label = "[Zoo 4]" }, { sWildAreaName = "Wild_1", label = "[1 Rift]" }, { sWildAreaName = "Wild_2", label = "[2 Highlands]" } } }
+package.loaded["Database.GameDatabase"] = {
+	GetAllCareerPacks = function() note("packs") return G.bNoPacks and {} or { { sets = { "A", "B" } } } end,
+	GetScenariosForSet = function(s) return tScenarios[s] end,
+}
+local function suits()
 	local t = {}
-	for _, g in ipairs(tSent[n or #tSent][2].groups) do
+	for _, g in ipairs(tSent[#tSent][2].groups) do
 		t[#t + 1] = g.id .. "=" .. (g.reserves and table.concat(g.reserves, "+") or "?")
 	end
 	return table.concat(t, " ")
 end
-local ALL = { a = 1, b = 1, c = 1 }
-open({ tCredits = ALL, tAreas = AREAS, tSuits = { a = { 1, 5 }, b = {}, c = { 0 } } })
-G.tGroups.b.sSpeciesNameId, G.tGroups.c.sSpeciesNameId = "Penguin", "Deer"
-G.tGroups.c.bCanBeReleased = false
+local function ask(t)
+	open(t)
+	G.tGroups.b.sSpeciesNameId, G.tGroups.c.sSpeciesNameId = "Penguin", "Deer"
+	G.tGroups.c.bCanBeReleased = false
+	tOn.RGM_List(1)
+	run(0.2)
+end
+ask({ tSuits = { a = "Wild_1 Wild_6 Default", b = "", c = "Wild_2" } })
+is(suits(), "a=[1 Rift]+[6 Tanzania] b= c=[2 Highlands]", "in the game's order, also for a group this reserve doesn't take, and one no reserve does")
+check(logged("^suits") == 9 and logged("^packs") == 1, "three reserves for each species")
+G.tGroups.d = { sSpeciesNameId = "Oryx", sSpeciesLoc = "[Oryx]", sSocialGroupLoc = "[Mixed]", bCanBeReleased = true, tAnimals = {} }
+G.tSuits.d = G.tSuits.a
 tOn.RGM_List(1)
 run(0.2)
-is(suits(), "a=[Rift]+[Tanzania] b= c=[Highlands]", "also for a group this reserve doesn't take, and one no reserve does")
-tOn.RGM_List(1)
-run(0.2)
-check(#tSent == 2 and suits() == suits(1) and logged("^suits") == 3, "each species is read once")
-local SAME = { a = { 1 }, b = { 1 }, c = { 1 } }
-open({ tCredits = ALL, tAreas = AREAS, tSuits = SAME })
-tOn.RGM_List(1)
-run(0.2)
-is(suits() .. " " .. logged("^suits"), "a=[Rift] b=[Rift] c=[Rift] 1", "groups of one species suit the same reserves")
-G.tGroups.b.sSpeciesNameId = "Deer"
-tOn.RGM_List(1)
-run(0.2)
-check(logged("^suits") == 2 and logged("^areas") == 1, "the reserves' names are read once")
-open({ tCredits = ALL, tSuits = SAME })
-tOn.RGM_List(1)
-run(0.2)
-is(suits(), "a=? b=? c=?", "without the game's names they aren't known")
-G.tAreas = AREAS
-tOn.RGM_List(1)
-run(0.2)
-is(suits(), "a=[Rift] b=[Rift] c=[Rift]", "and are once it has them")
-open({ tCredits = ALL, tAreas = AREAS })
-tOn.RGM_List(1)
-run(0.2)
-is(suits(), "a=? b=? c=?", "nor without the group's own")
-open({ tCredits = ALL, tAreas = AREAS, tSuits = { a = { 1, 9 }, b = { 9 }, c = { 1 } } })
-G.tGroups.b.sSpeciesNameId, G.tGroups.c.sSpeciesNameId = "Penguin", "Deer"
-tOn.RGM_List(1)
-run(0.2)
-is(suits(), "a=? b=? c=[Rift]", "a reserve without a name isn't left out in silence")
--- Not while the game rebuilds its list
-open({ tCredits = ALL, tAreas = AREAS, tSuits = SAME }, 0)
-tOn.RGM_Release("a", false)
-run(1)
-check(logged("^release") == 1 and logged("^suits") == 0, "nothing is read just after a release")
+is(suits(), "a=[1 Rift]+[6 Tanzania] b= c=[2 Highlands] d=[1 Rift]+[6 Tanzania]", "groups of one species suit the same reserves")
+check(logged("^suits") == 18 and logged("^packs") == 1, "so each species is checked once a list, and the reserves are read once")
+ask({})
+is(suits(), "a=? b=? c=?", "without the game's check they aren't known, and the list still comes")
+ask({ tSuits = { a = "", b = "", c = "" }, bNoPacks = true })
+is(suits(), "a=? b=? c=?", "nor without its reserves")
 
 -- The reserve closes
 open()

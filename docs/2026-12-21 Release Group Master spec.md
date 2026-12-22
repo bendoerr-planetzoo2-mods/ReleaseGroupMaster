@@ -165,7 +165,14 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 
 4.4. **Groups this reserve doesn't take** are listed below the others, faint and without a check box, with the reserves that suit them.
 
-4.5. **The wildlife reserves that suit a group** depend on its species alone. The game lists them as numbers (`suitability.suitableWildAreas`, on each species in `createGroupData.animals` and on each finished group), and the numbers' names in `hubAnimalsData.wildAreas`. Of 105 species, 59 suit one to three of the game's six reserves; the other 46 go only to Conservation Projects or Quick Release (offline, S1's dump).
+4.5. **The wildlife reserves that suit a group** depend on its species alone. Two ways to them:
+
+| Where | How |
+|---|---|
+| The Planner, per species | The game lists them as numbers (`suitability.suitableWildAreas` on each species in `createGroupData.animals`), and the numbers' names in `hubAnimalsData.wildAreas`. Those names are there only once Animal Trading & Storage has been opened (proven) |
+| Reserve Release, per group | The check the game's map makes: `IsReleaseGroupCompatibleWithWildAreaType(group, reserve)` for each reserve of the career's scenarios (`sWildAreaName`, `label`). It needs no visit to the hub |
+
+They agree with the game's own "Suitable Wildlife Reserves" (proven). Of 105 species, 59 suit one to three of the game's six reserves; the other 46 go only to Conservation Projects or Quick Release (offline, S1's dump).
 
 ## 5. The engines
 

@@ -112,28 +112,21 @@ local function rewardsKnown()
 	return true
 end
 
--- The reserves that suit a group: its species' (Game.Reserves), so each species is read once
-local function reservesOf(sSpecies, sId)
-	R.tReserves = R.tReserves or {}
-	if R.tReserves[sSpecies] == nil then
-		R.tReserves[sSpecies] = game().Reserves(game().Table({ "releaseGroupsData", "groups", sId, "suitability" }))
-	end
-	return R.tReserves[sSpecies]
-end
-
--- bRead: the hub's list of the groups can be read
-local function sendList(bRead)
-	local tRows = {}
+local function sendList(bCredits)
+	-- Groups of one species suit the same reserves
+	local tRows, tSuits = {}, {}
 	for sId, g in pairs(wild():GetReleaseGroupUIData()) do
+		local sSpecies = g.sSpeciesNameId
+		tSuits[sSpecies] = tSuits[sSpecies] or game().ReservesOfGroup(sId)
 		tRows[#tRows + 1] = {
 			id = sId,
-			species = g.sSpeciesNameId,
+			species = sSpecies,
 			speciesName = g.sSpeciesLoc,
 			type = g.sSocialGroupLoc,
 			animals = #(g.tAnimals or {}),
 			ok = g.bCanBeReleased == true,
-			credits = bRead and creditsOf(sId) or nil,
-			reserves = bRead and reservesOf(g.sSpeciesNameId, sId) or nil,
+			credits = bCredits and creditsOf(sId) or nil,
+			reserves = tSuits[sSpecies],
 		}
 	end
 	table.sort(tRows, function(a, b) return a.id < b.id end)

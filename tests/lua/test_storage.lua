@@ -135,7 +135,7 @@ api = {
 			local s = string.match(c, "[^/]+$")
 			if string.find(c, "unselected/Animal_", 1, true) then return G.tWindow and G.tWindow[s] end
 			if c == "hubAnimalsData/wildAreas" then
-				return { x = { wildAreaUID = 1, wildAreaName = "[Rift]" }, y = { wildAreaUID = 5, wildAreaName = "[Tanzania]" } }
+				return { x = { wildAreaUID = 1, wildAreaName = "[Tanzania]" }, y = { wildAreaUID = 5, wildAreaName = "[Rift]" } }
 			end
 			check(s == "animals" or s == "groupTypes" or s == "requirements", "only the create window's small lists are read whole: " .. c)
 			if s ~= "animals" then return G.tCreate[s] end
@@ -144,7 +144,7 @@ api = {
 			local t = {}
 			for sId in pairs(G.tSpecies) do
 				t["animal_" .. sId] = { id = sId, label = "[Animal_" .. sId .. "]", thumbnail = "Thumbnail_" .. sId, isLocked = G.sLocked == sId,
-					suitability = { suitableWildAreas = sId == "Oryx" and { 1, 5 } or {} } }
+					suitability = { suitableWildAreas = sId == "Oryx" and { 1, not G.bNoName and 5 or 9 } or {} } }
 			end
 			return t
 		end,
@@ -207,6 +207,10 @@ tOn.RGM_Species(1)
 run(1)
 check(#tSent[2][2].species == 1, "a species with only animals on the Market isn't listed")
 check(G.nReadAll == 1 and #tSent == 2, "the game's list of species is read once a session")
+open({ bNoName = true })
+tOn.RGM_Species(1)
+run(1)
+check(tSent[1][2].species[2].reserves == nil, "a reserve without a name isn't left out in silence")
 open({ sLocked = "Oryx" })
 tOn.RGM_Species(1)
 run(1)
