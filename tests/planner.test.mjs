@@ -169,6 +169,26 @@ test('closed and opened again while a group is made: read only after it, and its
     assert.equal(log.filter(x => x.startsWith('make')).length, 1, 'the rest of the old cart isn\'t made');
 });
 
+test('the game still lists a made group\'s animals: they aren\'t offered again', async () => {
+    let done;
+    const { p } = setUp({ Bear: { animals: animals('b', 6) } }, { make: () => new Promise(r => { done = r; }) });
+    await p.open();
+    p.toggle(p.proposed()[0]);
+    const run = p.make();
+    await new Promise(setImmediate);
+    done({ ok: true });
+    await run;
+    await p.open();
+    assert.deepEqual([ids(p.proposed()), p.species()[0].animals], [['b2+b3', 'b4+b5'], 4], 'made, then opened again');
+    p.toggle(p.proposed()[0]);
+    const late = p.make();
+    await new Promise(setImmediate);
+    const again = p.open();
+    done({ ok: true });
+    await Promise.all([late, again]);
+    assert.deepEqual([ids(p.proposed()), p.species()[0].animals], [['b4+b5'], 2], 'opened again while it was made');
+});
+
 test('no answer from the game: the group isn\'t offered again, and its slot counts', async () => {
     const { p } = setUp({ Bear: { animals: animals('b', 4) } }, { slots: { used: 10, total: 100 }, make: async () => ({ ok: false, unsure: true, why: 'No answer from the game' }) });
     await p.open();

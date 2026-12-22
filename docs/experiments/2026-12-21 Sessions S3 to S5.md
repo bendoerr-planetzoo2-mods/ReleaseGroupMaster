@@ -31,7 +31,7 @@
 |---|---|
 | d. Reading animals by their ID in the hub | Works: name, sex, age, the four genes, their letters, the listing |
 | e. Without an empty group for each species | Partly. The animals, yes. The game's refusals (injured, infertile, too old) and the storage tag are only in the edit window, so each species that could make a group gets an empty one for a moment. Too old was seen in S4's own empty groups |
-| f. An empty group and the slots | Not seen: nobody read the slot count while one existed. Afterwards the count is back. With no slot free: not tried |
+| f. An empty group and the slots | An unfinished group takes a slot (S6) until it is deleted. With no slot free: not tried |
 | g. How fast pairs are measured | No measuring is needed (3.1) |
 | h. A shoal's second number | The least health of the shoal |
 
@@ -91,5 +91,30 @@ The members were the planned ones, and the game marked every group "Ready for Re
 - An animal in one of the player's own unfinished groups, or still moving into storage. If the plan takes one, Form should fail with a reason and delete its own group.
 - Animals tagged Keep, sick or pregnant.
 - A plan with fewer free slots than groups, or with none free: 78 of the 100 were free. Only the tests cover it.
-- Whether an empty group takes a slot while it exists.
 - The plan's averages against the finalize window, number by number.
+
+## 7. S6: Form after the reviews (2026-12-22)
+
+7.1. The reviewers found that Form worked on whichever group was selected. A click on one of the player's own unfinished groups while a group was being filled would have finalized that one. Fixed (spec 5.1b) and seen in the game:
+
+| Tried | Result |
+|---|---|
+| A test group with 1 of 9 animals is selected 0.9 s into forming another | The test group is untouched, still unfinished with its one animal. RGM's own group is deleted: "Another group was selected" |
+| A group with a listed animal | The server refuses it; RGM's group is deleted |
+| The page closed while a group is made, and opened again at once | It waits for that group, shows it as formed, and then reads the storage |
+
+7.2. **What the game says** (recorded from its messages):
+
+| When | Message |
+|---|---|
+| A group is made, saved, deleted | `PendingGroupCreated`, `PendingGroupUpdated`, `PendingGroupDeleted`, each with the unfinished group's ID |
+| It is finalized, 0.5 s after the call | `PendingGroupCommitted` with the finished group's **new** ID |
+| It is refused | None. Only the server's error, of request 49 (a release is 50) |
+
+7.3. **Found in the game and fixed:** the first build waited for `PendingGroupCommitted` with the old ID, so a group that was made was reported as unanswered. And for a moment after finalizing the game still lists the group's animals as stored; the page now leaves them out itself.
+
+7.4. An unfinished group takes a release-group slot.
+
+7.5. **Two crashes while quitting** (2026-12-21 20:28 and 2026-12-22 09:54), each 2 s after the game had saved, came from the test equipment: its message recorder removes a listener in the wrong world as the park closes. Without the recorder the game quit cleanly four times.
+
+7.6. Left in the franchise: three buffalo groups formed and not released (25 finished groups).

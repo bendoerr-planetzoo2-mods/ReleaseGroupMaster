@@ -166,17 +166,19 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 
 5.1. **Hub engine** (Lua; called from the page's events, which is where the game's own Release Groups handlers run, S1 3B):
 
-| Step | Calls (the Release Groups screen's own methods) | Checks |
+| Step | Calls (`wildterritory`, with RGM's own group's ID) | Checks |
 |---|---|---|
-| Create | `_SelectSpeciesToCreate(species)`, `_SelectSocialGroupToCreate(type)`, `_ConfirmGroupCreation()` | A new pending group (`G#n`) appears in `groups` |
-| Fill | `SelectReleaseGroup(id)`, `_EditCurrentGroup()`, then per animal `_SelectAnimalInCurrentGroup(animalGUID)` | Each animal is in `editGroupData.animals.selected`; the requirements read complete |
-| Save | `_SaveCurrentGroup()` | Always after filling: an edit starts from the saved state (S1 3.8) |
-| Finalize | `_OpenCommitGroupModal()`, `_ConfirmCommitGroup()` | The group becomes a finalized GUID. A server error (BEAST E7) stops that group; code 5 means a member is listed |
-| On a failure | Delete the pending group (`_ConfirmDeleteGroup()`) | The row says why |
+| Create | `CreateNewPendingReleaseGroup(species, type)` | `PendingGroupCreated` brings the ID (`G#n`), a frame or two later |
+| Fill | The tab's `SelectReleaseGroup(id)`, `StartEditingPendingReleaseGroup(id)`, then per animal `ChangePendingReleaseGroupAnimalSelection(id, animalGUID)` | The group is still the selected one |
+| Save | `SaveChangesToPendingReleaseGroup(id)` | `PendingGroupUpdated` with the ID, then the tab's `selectedGroup.disableCommitGroup` is false: every limit is met. Always after filling: an edit starts from the saved state (S1 3.8) |
+| Finalize | `UpdatePendingGroupCommitModalContext(id)`, `CommitPendingReleaseGroup(id)` | `PendingGroupCommitted` with the finished group's new ID. A refusal is only a server error (BEAST E7) of request 49; with a listed member it was code 5 in S1 and 13 in S6 |
+| On a failure | `DeletePendingReleaseGroup(id)`, also for a group that comes only after RGM has given up | `PendingGroupDeleted`. The row says why |
 | Read limits (3.5) | `_SelectSpeciesToCreate(species)`, then `_SelectSocialGroupToCreate(type)` per type | `createGroupData.requirements` holds the type's limits. The dialog can be closed (S2) |
-| Read refusals and tags (3.4b) | An empty pending group: create, `SelectReleaseGroup(id)`, `_EditCurrentGroup()`, read `editGroupData.animals.unselected`, delete | The animals show in the window; the server's message says the group is gone |
+| Read refusals and tags (3.4b) | An empty pending group: create, select, `StartEditingPendingReleaseGroup(id)`, read `editGroupData.animals.unselected`, delete | The animals show in the window; the server's message says the group is gone |
 
 5.1a. Each step waits for the game's answer, never a fixed time. BEAST's global action pause (TCM spec 8.2) comes between groups.
+
+5.1b. **RGM never touches a group it didn't make.** The tab's own functions (`_SaveCurrentGroup()` and the others) work on whichever group is selected, and the player can select another at any time. So RGM uses the calls below them, which take an ID. The group has to stay selected while it is filled, because there is one edit at a time; when the player selects another, RGM stops and deletes its own.
 
 5.2. **Park engine** (Lua; it runs on BEAST's park tick, and the page's events only queue work. A hub page's event reaches the hub's world, even in a park: the HUD's handler fails there and the server refuses the bare call, code 13. A `before` hook on `GameHelpers.ModeHelper.Advance` is proven to work, and is the way back if the tick isn't; S1 3.15, 3.16):
 

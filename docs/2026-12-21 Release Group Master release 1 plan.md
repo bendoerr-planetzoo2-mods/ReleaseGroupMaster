@@ -149,7 +149,7 @@ It uses about eight of the owner's 30 finished groups.
 | c | Does a release work while the reserve is paused? | S3 | The run waits until time runs | Yes |
 | d | Do the by-ID reads (6.2 g) work in the hub? | S4 | Animals are matched to Storage's rows, as spec 3.4a says | Yes |
 | e | Can the species with stored animals, and their animals, be read without making a scratch group for each? | S4 | One scratch group a species, made when its plan is asked for | The animals yes; the game's refusals and the storage tag no. So one empty group a species, or one for each sex |
-| f | Does a scratch group take a slot, and what happens with none free? | S4 | The Planner says how many slots are free, and plans nothing at none | Not seen. The count is back once it is deleted. None free: RGM makes none, as the game's own tab, and says so (tests only) |
+| f | Does a scratch group take a slot, and what happens with none free? | S4 | The Planner says how many slots are free, and plans nothing at none | It does, until it is deleted (S6). None free: RGM makes none, as the game's own tab, and says so (tests only) |
 | g | How fast can pair values be read? 0.4 s an animal is proven; 76 of S2's animals take 30 s at that pace | S4 | Species without a diversity limit are planned first; the others arrive as they are measured | Not needed: diversity follows from the genes (spec 3B.6) |
 | h | What does a shoal's second number limit? | S4 | Shoals are left out of release 1, and the species list says so | The shoal's least health. Shoals stay out of release 1 |
 
@@ -188,6 +188,7 @@ It uses about eight of the owner's 30 finished groups.
 | 9.6 | P1, P2 | The gene limits hold for each animal, not for the group's average. The model, the bound, the exact plan and the search follow | S4: the edit window greys out every animal under a limit (spec 3.5) |
 | 9.7 | P3 | No pairs are measured: the page works diversity out from the gene letters. The empty group is made for the game's refusals and the storage tag instead | S4: 6.3 e and g |
 | 9.8 | S5 | Animals tagged Keep, pregnant or sick weren't seen left out, and the plan wasn't held against the finalize window number by number | The player has set no tags, and no line read named a sick or pregnant animal. RGM confirms the finalize window at once |
+| 9.9 | P5 | Form uses the calls below the tab's functions, with its own group's ID, and knows a finished group by `PendingGroupCommitted` | The tab's functions work on the selected group, which the player can change (spec 5.1b) |
 
 ## 10. Sources
 
