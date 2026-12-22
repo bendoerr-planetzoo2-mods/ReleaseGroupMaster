@@ -514,6 +514,20 @@
   opacity: 1;
 }
 
+/* ----- the button on the Release Groups tab (header.js) */
+.RGM_header {
+  display: flex;
+  margin-right: 0.5555555556rem;
+}
+/* the game's tooltip, over the button and to its left */
+.RGM_gameTip {
+  display: flex;
+  position: absolute;
+  z-index: 1000;
+  pointer-events: none;
+  transform: translate(-100%, -100%);
+}
+
 /* last, so it wins over a part's own display */
 .RGM_off {
   display: none;
