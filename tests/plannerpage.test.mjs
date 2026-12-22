@@ -21,9 +21,12 @@ async function open(data, { used = 0, make = async () => ({ ok: true }) } = {}) 
     };
     const planner = createPlanner(source, { now: () => (t += 0.01), setTimeout: fn => { setImmediate(fn); }, pause: () => 0, changed: w => page && page.changed(w) });
     page = createPlannerPage(planner, { document, body, setTimeout: fn => fn() });
+    // The page doesn't wait for the plan; the tests do
+    let opened;
+    const plan = planner.open;
+    planner.open = () => (opened = plan());
     page.show();
-    for (let i = 0; i < 400 && (planner.state().status === 'loading' || planner.species().some(s => !['ready', 'failed'].includes(s.status))); i++) await new Promise(setImmediate);
-    await new Promise(r => setTimeout(r, 5));
+    await opened;
     return {
         page, planner, body,
         species: () => body.all('RGM_sp').map(e => e.text()),
