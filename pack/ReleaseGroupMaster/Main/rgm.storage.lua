@@ -16,9 +16,13 @@
 --
 -- The work happens in the Release Groups tab's own frames, a little in each.
 --
--- The warnings and tags are only in the tab's edit window. So a species that could make a group gets an
--- empty one for a moment: made, opened, read and deleted, as the player could. One group with both
--- sexes, or one for each sex.
+-- The warnings are only in the tab's edit window. So a species that could make a group gets an empty one
+-- for a moment: made, opened, read and deleted, as the player could. One group with both sexes, or one
+-- for each sex.
+--
+-- The tags are only in the Storage tab's list (the edit window has the field, always 0). So each opening
+-- of the Planner asks the game for that list, as the tab does, reads it and closes it again. The game
+-- shows it through the player's search and filters: they are set aside and put back.
 
 local global   = _G
 local api      = global.api
@@ -45,6 +49,8 @@ local TRAITS          = { "tLongevity", "tSize", "tFertility", "tImmunity" }
 local WILD    = { "GetAnimalsThatCanBeReleasedForSpecies", "SetPendingGroupSpeciesToCreate", "SetPendingGroupSocialGroupToCreate" }
 local ANIMALS = { "GetMarketAnimalCompareMatesData", "GetMarketAnimalGenes" }
 local TAB     = { "hubAnimalsData", "releaseGroupsData" }
+local LIST    = { "StorageUISetCategory", "StorageUIGetSortFilterSettings", "StorageUISetSortFilterSettings", "StorageUIResetFiltersToDefault",
+	"StorageUIClearFilterText", "StorageUIRequestData", "StorageGetIDAndAIDType" }
 -- These depend on the group: the planner works them out itself
 local BY_GROUP = { LowLongevity = true, LowFertility = true, LowImmunity = true, LowGeneticDiversity = true, AdultMale = true, AdultFemale = true, Juveniles = true }
 
@@ -74,7 +80,31 @@ local function count(sKey)
 	return tonumber(game().Value(TAB, sKey)) or 0
 end
 
+-- Closes the Storage tab's list, with the player's search and filters as they were
+local function closeList()
+	local tList = T.tList
+	if tList ~= nil then
+		T.tList = nil
+		if tList.tFilters ~= nil then
+			pcall(api.planetHub.StorageUISetSortFilterSettings, tList.tFilters)
+		end
+		pcall(api.planetHub.StorageUISetCategory, api.world.GetWorldAPIs().franchise.StorageCategory_None)
+	end
+end
+
+-- Is there an animal that a group could take and whose tag isn't read yet?
+local function untagged(tIds)
+	local a = api.world.GetWorldAPIs().animals
+	for _, sId in ipairs(tIds) do
+		if T.tTags[sId] == nil and a:GetMarketAnimalCompareMatesData(sId, BY_GUID).bForSale ~= true then
+			return true
+		end
+	end
+	return false
+end
+
 local function answer(tJob, t)
+	closeList()
 	-- Its empty group goes in any case, also one that comes only now
 	if tJob.tOwn ~= nil then
 		pcall(game().Drop, tJob.tOwn)
@@ -127,8 +157,11 @@ STAGES.start = function(tJob)
 		answer(tJob, { why = "The game has changed: " .. sMissing .. " is missing" })
 		return
 	end
+	T.tTags = T.tTags or {}
 	if tJob.sSpecies == nil then
-		tJob.i, tJob.tList = 0, {}
+		-- The player can have changed the tags since the last time
+		T.tTags = {}
+		tJob.i, tJob.tList, tJob.tIds = 0, {}, {}
 		stage(tJob, "species")
 		return
 	end
@@ -137,7 +170,11 @@ STAGES.start = function(tJob)
 		tJob.tIds[#tJob.tIds + 1] = sId
 	end
 	table.sort(tJob.tIds)
-	stage(tJob, "animals")
+	stage(tJob, untagged(tJob.tIds) and "tags" or "animals")
+end
+
+local function answerSpecies(tJob)
+	answer(tJob, { species = tJob.tList, used = count("groupsInStorage"), total = count("storageCapacity"), pause = tJob.nPause })
 end
 
 STAGES.species = function(tJob)
@@ -150,18 +187,72 @@ STAGES.species = function(tJob)
 		tJob.i = tJob.i + 1
 		local s = tAll[tJob.i]
 		if s == nil then
-			answer(tJob, { species = tJob.tList, used = count("groupsInStorage"),
-				total = count("storageCapacity"), pause = tJob.nPause })
+			if untagged(tJob.tIds) then
+				stage(tJob, "tags")
+			else
+				answerSpecies(tJob)
+			end
 			return
 		end
 		-- The game counts the player's own listings on the Market too
-		local a = api.world.GetWorldAPIs().animals
+		local a, bHas = api.world.GetWorldAPIs().animals, false
 		for sId in pairs(wild():GetAnimalsThatCanBeReleasedForSpecies(s.id) or {}) do
-			if a:GetMarketAnimalCompareMatesData(sId, BY_GUID).bForSale ~= true then
-				tJob.tList[#tJob.tList + 1] = s
+			tJob.tIds[#tJob.tIds + 1] = sId
+			bHas = bHas or a:GetMarketAnimalCompareMatesData(sId, BY_GUID).bForSale ~= true
+		end
+		if bHas then
+			tJob.tList[#tJob.tList + 1] = s
+		end
+	end
+end
+
+STAGES.tags = function(tJob)
+	local h, f = api.planetHub, api.world.GetWorldAPIs().franchise
+	-- By name only: a category the game doesn't know crashes it
+	local sMissing = game().Missing(h, LIST) or f.StorageCategory_General == nil and "StorageCategory_General" or f.StorageCategory_None == nil and "StorageCategory_None"
+	if sMissing then
+		answer(tJob, { why = "The game has changed: " .. sMissing .. " is missing" })
+		return
+	end
+	T.tList = {}
+	h.StorageUISetCategory(f.StorageCategory_General)
+	T.tList.tFilters = h.StorageUIGetSortFilterSettings()
+	h.StorageUIResetFiltersToDefault()
+	h.StorageUIClearFilterText()
+	h.StorageUIRequestData()
+	stage(tJob, "rows")
+end
+
+-- The rows come some frames later; the game's own page waits for loadingItems too. Read one value at a
+-- time: the whole list can crash the game
+STAGES.rows = function(tJob, _, bLate)
+	if game().Value({ "hubAnimalsData", "network" }, "loadingItems") ~= true then
+		local i = 0
+		while true do
+			local sRow = "animal_" .. i
+			local nTag = tonumber(game().Value({ "hubAnimalsData", "animalStorageData", "list", sRow }, "storageTag"))
+			if nTag == nil then
 				break
 			end
+			local sId = api.planetHub.StorageGetIDAndAIDType(sRow)
+			if sId ~= nil then
+				T.tTags[sId] = nTag
+			end
+			i = i + 1
 		end
+		if not untagged(tJob.tIds) then
+			closeList()
+			if tJob.sSpecies == nil then
+				answerSpecies(tJob)
+			else
+				stage(tJob, "animals")
+			end
+			return
+		end
+	end
+	if bLate then
+		-- Without the tags the plan could take an animal the player keeps
+		answer(tJob, { why = "The game didn't show the animals' storage tags" })
 	end
 end
 
@@ -183,7 +274,7 @@ STAGES.animals = function(tJob)
 		tJob.tAnimals[#tJob.tAnimals + 1] = {
 			id = sId, name = d.sName, female = d.nGender == 1, stage = d.nMaturity, listed = d.bForSale == true,
 			genes = { vitality = tGenes.nSize, longevity = tGenes.nLongevity, fertility = tGenes.nFertility, immunity = tGenes.nImmunity },
-			letters = table.concat(tLetters),
+			letters = table.concat(tLetters), tag = T.tTags[sId] or 0,
 		}
 	end
 end
@@ -326,7 +417,6 @@ STAGES.look = function(tJob, _, bLate)
 		local bOut = windowValue(a.id, "disabled")
 		if bOut ~= nil then
 			bSeen = true
-			a.tag = tonumber(windowValue(a.id, "storageTag")) or 0
 			if bOut then
 				local t = game().Table({ WINDOW[2], WINDOW[3], WINDOW[4], WINDOW[5], "Animal_" .. a.id })
 				for _, s in pairs(t and t.warningTooltips or {}) do
@@ -392,6 +482,7 @@ end
 Storage.OnLeave = function()
 	local tJob = T.tJob
 	T.tJob, T.tNext = nil, nil
+	closeList()
 	if tJob == nil then
 		return
 	end
@@ -408,6 +499,7 @@ Storage.Attach = function(oView, fnPause)
 		if Storage.Checking() then
 			T.tNext = tJob
 		else
+			closeList()
 			T.tJob = tJob
 		end
 	end

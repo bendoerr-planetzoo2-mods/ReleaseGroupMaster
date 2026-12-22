@@ -33,7 +33,7 @@ local function animal(sName, nGender, nMaturity, o)
 end
 local function percent(n) return { value = "[PERCENTAGE:Value=(" .. n .. ")]" } end
 local function game(tOptions)
-	G = { nClock = 50, tLog = {}, nDelay = 0.1, nMade = 174, tPending = {}, tReceivers = {}, tWarnings = {}, tTags = {}, tCreate = {}, tStore = { groupsInStorage = 22, storageCapacity = 100 },
+	G = { nClock = 50, tLog = {}, tHub = {}, tFilters = { sFilterText = "", nAgeMin = 0 }, nCategory = 2, nDelay = 0.1, nMade = 174, tPending = {}, tReceivers = {}, tWarnings = {}, tTags = {}, tCreate = {}, tStore = { groupsInStorage = 22, storageCapacity = 100 },
 		tSpecies = {
 			Oryx = { a2 = animal("Bo", 1, 2), a1 = animal("Ada", 0, 0), a3 = animal("Cy", 0, 1, { bForSale = true }) },
 			Zebra = {},
@@ -78,6 +78,7 @@ mode = {
 wild.IsPendingReleaseGroup = function(_, s) return G.tPending[s] ~= nil end
 wild.CreateNewPendingReleaseGroup = function(_, sSpecies, nType)
 	note("make " .. sSpecies .. " " .. nType)
+	check(G.nCategory == 2, "the Storage tab's list is closed before a group is made")
 	if G.bFull then return end
 	later(function()
 		G.nMade = G.nMade + 1
@@ -98,7 +99,8 @@ wild.StartEditingPendingReleaseGroup = function(_, sGroup)
 		for sId, a in pairs(G.tSpecies[t[1]]) do
 			if tSex[a.nGender] then
 				local w = G.tWarnings[sId]
-				G.tWindow["Animal_" .. sId] = { disabled = w ~= nil, storageTag = G.tTags[sId] or 0, warningTooltips = w or {} }
+				-- The game's window has the field, but never the player's tag
+				G.tWindow["Animal_" .. sId] = { disabled = w ~= nil, storageTag = 0, warningTooltips = w or {} }
 			end
 		end
 	end)
@@ -121,14 +123,71 @@ local animals = {
 	end,
 	GetMarketAnimalGenes = function() return { tImmunity = { "D", "D" }, tLongevity = { "A", "A" }, tSize = { "B", "B" }, tFertility = { "C", "C" } } end,
 }
+-- The Storage tab's list, which has the tags: only in its category, a moment after it's asked for, and
+-- only the animals the player's filters let through
+local function hub(s) G.tHub[#G.tHub + 1] = s end
+local function copy(t)
+	local c = {}
+	for k, v in pairs(t) do c[k] = v end
+	return c
+end
+local franchise = { StorageCategory_General = 0, StorageCategory_None = 2 }
+local planetHub = {
+	StorageUISetCategory = function(n)
+		check(n == 0 or n == 2, "a category by its name: another number crashes the game")
+		hub("category " .. n)
+		G.nCategory, G.tRows, G.bLoading = n, nil, false
+	end,
+	StorageUIGetSortFilterSettings = function() return copy(G.tFilters) end,
+	StorageUISetSortFilterSettings = function(t) hub("filters") G.tFilters = copy(t) end,
+	StorageUIResetFiltersToDefault = function() hub("reset") G.tFilters.nAgeMin = 0 end,
+	StorageUIClearFilterText = function() hub("no text") G.tFilters.sFilterText = "" end,
+	StorageUIRequestData = function()
+		hub("request")
+		if G.bNoRows then return end
+		G.bLoading = true
+		later(function()
+			if G.nCategory ~= 0 then return end
+			local tIds = {}
+			for _, t in pairs(G.tSpecies) do
+				for sId, a in pairs(t) do
+					if string.find(a.sName, G.tFilters.sFilterText, 1, true) and a.nMaturity >= G.tFilters.nAgeMin and sId ~= G.sNoRow then tIds[#tIds + 1] = sId end
+				end
+			end
+			table.sort(tIds)
+			G.tRows = {}
+			for i, sId in ipairs(tIds) do
+				if i <= (G.nFirst or #tIds) then G.tRows["animal_" .. (i - 1)] = { sId = sId, storageTag = G.tTags[sId] or 0 } end
+			end
+			G.bLoading = G.bEarly == true
+			for _, r in pairs(G.bEarly and G.tRows or {}) do r.storageTag = 0 end
+			if G.nFirst or G.bEarly then
+				later(function()
+					for i, sId in ipairs(tIds) do
+						if G.tRows then G.tRows["animal_" .. (i - 1)] = { sId = sId, storageTag = G.tTags[sId] or 0 } end
+					end
+					G.bLoading = false
+				end)
+			end
+		end)
+	end,
+	StorageGetIDAndAIDType = function(sRow)
+		local r = G.tRows and G.tRows[sRow]
+		if r then return r.sId, 2 end
+	end,
+}
 api = {
-	world = { GetWorldAPIs = function() return { wildterritory = wild, animals = animals } end },
+	planetHub = planetHub,
+	world = { GetWorldAPIs = function() return { wildterritory = wild, animals = animals, franchise = franchise } end },
 	time = { GetTotalTimeUnscaled = function() return G.nClock end },
 	ui2 = {
 		GetNoCreateDataStoreContext = function(a, b) return b and a .. "/" .. b or a end,
 		GetDataStoreElement = function(c, sKey)
 			local sWho = string.match(c, "editGroupData/animals/unselected/(.+)$")
 			if sWho then return G.tWindow and G.tWindow[sWho] and G.tWindow[sWho][sKey] end
+			if c == "hubAnimalsData/network" then return G.bLoading end
+			sWho = string.match(c, "^hubAnimalsData/animalStorageData/list/(.+)$")
+			if sWho then return G.tRows and G.tRows[sWho] and G.tRows[sWho][sKey] end
 			return G.tStore[sKey]
 		end,
 		GetDataStoreContextAsTable = function(c)
@@ -188,6 +247,7 @@ local function tidy(sWhat)
 	check(next(G.tPending) == nil, sWhat .. ": no empty group left")
 	check(#G.tReceivers == 0, sWhat .. ": no listener left")
 	check(string.find(log(), "WINDOW", 1, true) == nil, sWhat .. ": the game's window stays shut")
+	check(G.nCategory == 2, sWhat .. ": the Storage tab's list is closed again")
 end
 
 -- The species with animals in storage
@@ -293,6 +353,133 @@ G.tLog = {}
 tOn.RGM_Stock("Oryx")
 run(1)
 is(log(), "", "all of them on the Market: no empty group")
+
+-- The player's tags, from the Storage tab's list. Its search and filters are theirs: set aside, and put back
+local function filters() return G.tFilters.sFilterText .. " " .. G.tFilters.nAgeMin end
+local LIST = "category 0, reset, no text, request, filters, category 2"
+local function hubLog() return table.concat(G.tHub, ", ") end
+local function tagsOf(t2)
+	local s = {}
+	for _, x in ipairs(t2) do s[#s + 1] = x.id .. " " .. tostring(x.tag) end
+	return table.concat(s, ", ")
+end
+open({ tTags = { a1 = 4, a2 = 3, fish1 = 4 }, tFilters = { sFilterText = "Fin", nAgeMin = 1 } })
+tOn.RGM_Species(1)
+run(1)
+check(#tSent == 1 and why() == nil and #tSent[1][2].species == 2, "the species come once the tags are read")
+is(hubLog(), LIST, "the list is asked for once, without the player's filters")
+is(filters(), "Fin 1", "and their search and filters are back")
+tOn.RGM_Stock("Oryx")
+run(1)
+is(tagsOf(tSent[2][2].animals), "a1 4, a2 3, a3 0", "each animal has its own tag")
+is(hubLog(), LIST, "a species' animals need no other look at the list")
+G.tTags = {}
+tOn.RGM_Species(1)
+run(1)
+tOn.RGM_Stock("Oryx")
+run(1)
+is(tagsOf(tSent[4][2].animals), "a1 0, a2 0, a3 0", "the Planner opened again: a tag taken off is gone")
+is(hubLog(), LIST .. ", " .. LIST, "by a second look")
+tidy("tags")
+
+-- The list fills up in steps: a part of it isn't enough
+open({ tTags = { fish1 = 4 }, nFirst = 1 })
+tOn.RGM_Species(1)
+run(0.16)
+check(#tSent == 0 and G.tRows ~= nil, "not from the first rows")
+run(1)
+tOn.RGM_Stock("Fish")
+run(1)
+is(tagsOf(tSent[2][2].animals), "fish1 4", "the whole list")
+open({ tTags = { fish1 = 4 }, bEarly = true })
+tOn.RGM_Species(1)
+run(0.16)
+check(#tSent == 0 and G.tRows ~= nil, "not while the game still loads it")
+run(1)
+tOn.RGM_Stock("Fish")
+run(1)
+is(tagsOf(tSent[2][2].animals), "fish1 4", "but once it's loaded")
+
+-- An animal without a row
+open({ sNoRow = "a3" })
+tOn.RGM_Species(1)
+run(1)
+check(#tSent == 1 and why() == nil, "an animal on the Market needs no tag")
+G.tSpecies.Oryx.a3.bForSale, G.sNoRow = false, nil
+G.tTags.a3 = 4
+tOn.RGM_Stock("Oryx")
+run(1)
+is(tagsOf(tSent[2][2].animals), "a1 0, a2 0, a3 4", "back from the Market since: its tag is read then")
+open({ sNoRow = "a2", tFilters = { sFilterText = "Bo", nAgeMin = 1 } })
+tOn.RGM_Species(1)
+run(4)
+check(#tSent == 0, "a missing tag is waited for")
+run(2)
+is(why(), "The game didn't show the animals' storage tags", "then nothing is planned: the animal could be a Keep")
+is(filters(), "Bo 1", "the filters are back after a failure too")
+tidy("a missing row")
+open({ bNoRows = true })
+tOn.RGM_Species(1)
+run(6)
+is(why(), "The game didn't show the animals' storage tags", "no list")
+check(#tSent == 1, "told once")
+tidy("no list")
+open()
+G.tSpecies = { Oryx = {}, Fish = {} }
+tOn.RGM_Species(1)
+run(1)
+check(#tSent == 1 and why() == nil and #tSent[1][2].species == 0 and #G.tHub == 0, "nothing in storage: nothing to look up")
+
+-- Left, or asked again, while the list is open
+for i = 1, 20 do
+	open({ tFilters = { sFilterText = "Ada", nAgeMin = 1 } })
+	tOn.RGM_Species(1)
+	run(i * STEP)
+	if i % 2 == 0 then
+		Storage.OnLeave(mode)
+	else
+		tOn.RGM_Stock("Fish")
+		run(1)
+		check(tSent[#tSent][2].id == "Fish" and why() == nil, "asked again after " .. i .. " frames")
+	end
+	is(filters(), "Ada 1", "the player's filters after " .. i .. " frames")
+	tidy("the list after " .. i .. " frames")
+	local n = #G.tHub
+	run(1)
+	Storage.OnLeave(mode)
+	check(#G.tHub == n, "and the Storage tab is left alone from then on")
+end
+
+-- A game update can take a call away, or make it fail
+for _, sName in ipairs({ "StorageUISetCategory", "StorageUIGetSortFilterSettings", "StorageUISetSortFilterSettings", "StorageUIResetFiltersToDefault",
+	"StorageUIClearFilterText", "StorageUIRequestData", "StorageGetIDAndAIDType" }) do
+	local fnHub = planetHub[sName]
+	planetHub[sName] = nil
+	open()
+	tOn.RGM_Species(1)
+	run(1)
+	is(why(), "The game has changed: " .. sName .. " is missing", sName)
+	check(#G.tHub == 0, "and nothing is called without " .. sName)
+	planetHub[sName] = fnHub
+end
+for sName, n in pairs(copy(franchise)) do
+	franchise[sName] = nil
+	open()
+	tOn.RGM_Species(1)
+	run(1)
+	is(why(), "The game has changed: " .. sName .. " is missing", sName)
+	check(#G.tHub == 0, "and no category is set without " .. sName)
+	franchise[sName] = n
+end
+local fnRequest = planetHub.StorageUIRequestData
+planetHub.StorageUIRequestData = function() error("no request") end
+open({ tFilters = { sFilterText = "Ada", nAgeMin = 1 } })
+tOn.RGM_Species(1)
+run(1)
+check(string.find(why(), "^The game's call failed: .*no request") ~= nil, "a request that fails")
+is(filters(), "Ada 1", "the filters are back after it")
+tidy("a request that fails")
+planetHub.StorageUIRequestData = fnRequest
 
 -- A group being made waits for the empty one, and the other way round
 open()
@@ -425,11 +612,13 @@ local tHerd = {}
 for i = 1, 35 do tHerd[string.format("h%02d", i)] = animal("H" .. i, i % 2, 1) end
 open()
 G.tSpecies.Oryx = tHerd
+tOn.RGM_Species(1)
+run(1)
 tOn.RGM_Stock("Oryx")
 run(3 * STEP)
-check(#tSent == 0 and log() == "", "a big herd takes several frames")
-run(1)
-check(#tSent[1][2].animals == 35, "and comes whole")
+check(#tSent == 1 and log() == "", "a big herd takes several frames")
+run(2)
+check(#tSent[2][2].animals == 35, "and comes whole")
 
 -- A group being made picks species too, so the limits wait and start again
 open()

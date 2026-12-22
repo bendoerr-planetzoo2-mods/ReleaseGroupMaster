@@ -30,7 +30,7 @@
 | Question (plan 6.3) | Answer |
 |---|---|
 | d. Reading animals by their ID in the hub | Works: name, sex, age, the four genes, their letters, the listing |
-| e. Without an empty group for each species | Partly. The animals, yes. The game's refusals (injured, infertile, too old) and the storage tag are only in the edit window, so each species that could make a group gets an empty one for a moment. Too old was seen in S4's own empty groups |
+| e. Without an empty group for each species | Partly. The animals, yes. The game's refusals (injured, infertile, too old) are only in the edit window, so each species that could make a group gets an empty one for a moment. Too old was seen in S4's own empty groups. The storage tag was thought to be there too: it isn't (8.1) |
 | f. An empty group and the slots | An unfinished group takes a slot (S6) until it is deleted. With no slot free: not tried |
 | g. How fast pairs are measured | No measuring is needed (3.1) |
 | h. A shoal's second number | The least health of the shoal |
@@ -49,7 +49,7 @@
 |---|---|
 | Listed on the Market | Wildebeest: 11 in storage counted, the listings not |
 | Injured, infertile | Seven species' lines were read against their counts, and each adds up. Gemsbok: 2 injured, 2 infertile and 4 that fit no group are its 8 |
-| Tagged Keep, sick, pregnant | Not seen. The player has set no tags |
+| Tagged Keep, sick, pregnant | Not seen here: the player had set no tags. Keep was seen in S8 |
 
 4.2. **Form:**
 
@@ -89,7 +89,7 @@ The members were the planned ones, and the game marked every group "Ready for Re
 ## 6. Not checked
 
 - An animal in one of the player's own unfinished groups, or still moving into storage. If the plan takes one, Form should fail with a reason and delete its own group.
-- Animals tagged Keep, sick or pregnant.
+- Sick or pregnant animals.
 - A plan with fewer free slots than groups, or with none free: 78 of the 100 were free. Only the tests cover it.
 - The plan's averages against the finalize window, number by number.
 
@@ -118,3 +118,19 @@ The members were the planned ones, and the game marked every group "Ready for Re
 7.5. **Two crashes while quitting** (2026-12-21 20:28 and 2026-12-22 09:54), each 2 s after the game had saved, came from the test equipment: its message recorder removes a listener in the wrong world as the park closes. Without the recorder the game quit cleanly four times.
 
 7.6. Left in the franchise: three buffalo groups formed and not released (25 finished groups).
+
+## 8. S8: the Keep tag (2026-12-22)
+
+8.1. The player tagged ten African Leopards Keep, and the Planner still made groups of them. **The cause:** the Planner read the tag in the edit window. The window has the field, but it stayed 0 over 150 frames for the five leopards it showed, with all ten tagged in Storage. The tests had passed because their stand-in put the tag there.
+
+8.2. **The fix** reads the tags from the Storage tab's list, each time the Planner opens (spec 3.4c). Seen in the game, in one start and four openings:
+
+| Tried | Result |
+|---|---|
+| The Planner right after starting the game, with the Storage tab never opened | African Leopard: no group, "Left out: 10 tagged Keep" |
+| Every species' line against the game's own list, 59 of 190 animals tagged Keep | 58 are left out as tagged Keep. The 29 gazelles were compared row by row. The 59th is a giraffe the game doesn't offer for release, so the Planner never gets it |
+| Two animals of one species with the same name, one tagged and one not | Three such pairs of gazelles: the plan takes the one without the tag each time |
+| A search, a filter for females and a sort set in Storage | Leaving the tab and coming back shows the same list with and without the Planner in between. The Planner itself sees every animal |
+| Quitting | Clean, and the zoo was saved |
+
+8.3. Only the tests cover a list that never comes, and leaving the screen while it is read.
