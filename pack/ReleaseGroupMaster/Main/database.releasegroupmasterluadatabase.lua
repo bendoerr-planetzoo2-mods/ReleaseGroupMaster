@@ -41,7 +41,7 @@ local BEASTEntry = {
 			park       = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/park.js" } },
 			hub        = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/hub.js" } },
 			pages      = {
-				{ name = "Reserve", title = "RGM Reserve Release", icon = "img/icons/IconReleaseToWild.svg", width = 78, where = "park" },
+				{ name = "Reserve", title = "RGM Reserve Release", icon = "img/icons/IconReleaseToWild.svg", width = 81, where = "park" },
 				{ name = "Planner", title = "RGM Group Planner", icon = "img/icons/IconReleaseToWild.svg", width = 98, where = "hub" },
 			},
 			settings   = { { key = "cutscene", type = "boolean", default = false, help = "Play release cutscene" } },

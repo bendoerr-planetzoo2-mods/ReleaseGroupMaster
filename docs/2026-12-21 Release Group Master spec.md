@@ -35,11 +35,12 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 
 | Region | Holds |
 |---|---|
-| Species list | TCM's species list component: search, All species, then each species with animals in storage that can be released. Each row: picture, name, how many groups the plan proposes |
-| Middle | The proposed groups: for All species, grouped by species; for one species, only its own |
-| Cart | The groups chosen, totals (groups, animals), Form, Clear |
+| Species list | As ZBM's and TCM's: Species Search, All species, then each species with animals in storage that can be released. Each row: picture, name, how many groups the plan proposes |
+| Middle | The proposed groups, each with the game's check box before it: for All species, grouped by species; for one species, only its own |
+| Slots | One line, as ZBM's Storage: the used slots, the cart's in pink. Red when all are taken |
+| Cart | The groups chosen, as TCM's cards of selected animals: a click on one takes it out. Totals (groups, animals), Clear, and Form at the foot |
 
-3.2. **A proposed group** shows its species, group type (the species' own name for it, 3.6), members (name, sex, age, gene score), the group's average score, and its averages against the type's limits.
+3.2. **A proposed group** shows its species, group type (the species' own name for it, 3.6), members (name, sex, age, gene score), the group's average score, and its averages against the type's limits. Longevity, fertility and immunity have the game's colors for a gene, as on TCM's desks; the game has none for the diversity.
 
 3.3. **The plan rule,** in this order:
 1. Release as many animals as possible.
@@ -144,8 +145,8 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 ## 4. Reserve Release (park page)
 
 4.1. **Layout:** a BEAST park page, in TCM's look.
-- **The list:** every finished group the game says this reserve can take (`bCanBeReleased`, read in the park, S1 3.16). Each row: species, type, animals, reward (`creditsValue`), and a check box.
-- **Controls:** All and None; Release, with the count and the total reward.
+- **The list:** every finished group the game says this reserve can take (`bCanBeReleased`, read in the park, S1 3.16). Each row: species, type, animals, reward (`creditsValue`), and a check box before it, as on TCM's desks.
+- **Controls:** the heading's check box picks every group, or none when all are picked. Release, with the count and the total reward, at the right side's foot; Stop takes its place during a run.
 
 4.2. **Release** releases the checked groups one after another through the park engine (5.2). Each row ends "Released" with the reward the server sent (`CommittedGroupRewardCC`), or the reason it stopped. Stop ends the run after the group in progress.
 

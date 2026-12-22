@@ -3,7 +3,6 @@
 import { counted, createUi, listOf, number, RECHECK_MS } from './ui.js';
 
 const CREDITS = 'img/icons/Icon_ConservationCredits.svg';
-const TICK = 'img/icons/Icon_Tick.svg';
 // The room for the texts: the columns' widths in rgm.css, less their padding
 export const ROOM = { Species: 13, Type: 11, State: 13.1 };
 
@@ -29,43 +28,47 @@ export function createReserve(env) {
     // ----- the page, built once and changed in place
     const main = el('RGM_main');
     const left = el('RGM_left BEAST_pane'), right = el('RGM_right');
-    const title = el('RGM_title');
-    const all = ui.button('BEAST_secondary RGM_small', () => pickAll(true));
-    const none = ui.button('BEAST_secondary RGM_small', () => pickAll(false));
-    all.set({ label: 'All' });
-    none.set({ label: 'None' });
-    const head = add(el('BEAST_tableHead RGM_head BEAST_label'), el('BEAST_cell RGM_cTick'), el('BEAST_cell RGM_cPicture'), el('BEAST_cell RGM_cSpecies', 'Species'),
-        el('BEAST_cell RGM_cType', 'Release Group'), el('BEAST_cell RGM_cAnimals', 'Animals'), el('BEAST_cell RGM_cCredits', 'Reward'), el('BEAST_cell RGM_cState'));
+    const count = el('BEAST_soft RGM_said');
+    // The heading's box picks every group, or none when all are
+    const all = ui.tickBox();
+    const open = () => rows.filter(r => !r.gone);
+    const allOn = () => open().length > 0 && open().every(r => r.picked);
+    all.root.addEventListener('click', () => pickAll(!allOn()));
+    ui.addTip(all.root, () => (run || !open().length ? null : allOn() ? 'Deselect all' : 'Select all'));
+    const head = add(el('RGM_line RGM_headLine'), all.root, add(el('BEAST_tableHead RGM_head BEAST_label'), el('BEAST_cell RGM_cPicture'), el('BEAST_cell RGM_cSpecies', 'Species'),
+        el('BEAST_cell RGM_cType', 'Release Group'), el('BEAST_cell RGM_cAnimals', 'Animals'), el('BEAST_cell RGM_cCredits', 'Reward'), el('BEAST_cell RGM_cState')));
     const well = ui.scroller('RGM_well');
     const empty = el('RGM_empty BEAST_soft');
     const foot = el('RGM_foot BEAST_soft');
-    add(left, add(el('RGM_top'), title, all.root, none.root), head, well.root, foot);
+    add(left, add(el('RGM_line RGM_topLine'), add(el('RGM_top'), el('BEAST_title', 'Release Groups'), count)), head, well.root, foot);
 
     const fact = (label, withIcon) => {
         const value = el('BEAST_strong');
-        const root = add(el('RGM_fact'), el('BEAST_soft', label), add(el('RGM_value'), withIcon ? ui.icon(CREDITS, 'RGM_coin') : null, value));
+        const root = add(el('RGM_fact'), el('RGM_factName', label), add(el('RGM_value'), withIcon ? ui.icon(CREDITS, 'RGM_coin') : null, value));
         return { root, set: text => ui.setText(value, text) };
     };
     const groups = fact('Release Groups'), animals = fact('Animals'), reward = fact('Reward', true);
-    const go = ui.button('RGM_go', () => release());
+    const go = ui.button('', () => release());
     const runTitle = el('BEAST_title');
     const fill = el('RGM_fill');
     const released = fact('Released'), earned = fact('Earned', true);
-    const said = el('RGM_said');
-    const stop = ui.button('BEAST_secondary RGM_go', () => {
+    const said = el('RGM_why');
+    const stop = ui.button('BEAST_secondary', () => {
         if (!run) return;
         run.stopping = true;
         env.ask('RGM_Stop', 1);
         paint();
     });
-    const runPane = add(el('RGM_run BEAST_pane'), runTitle, add(el('RGM_track'), fill), released.root, earned.root, said, stop.root);
-    add(right, add(el('BEAST_pane'), el('BEAST_title', 'Selected'), groups.root, animals.root, reward.root, go.root), runPane);
+    const runPart = add(el('RGM_run'), runTitle, add(el('RGM_track'), fill), released.root, earned.root, said);
+    add(right, add(el('BEAST_pane RGM_fullPane'), add(el('RGM_paneHead'), el('BEAST_title', 'Selected')), groups.root, animals.root, reward.root, runPart,
+        el('RGM_grow'), add(el('RGM_paneFoot'), go.root, stop.root)));
     add(main, left, right);
     env.body.appendChild(main);
 
     function buildRow(r) {
         r.root = el('BEAST_row RGM_row');
-        r.tick = ui.icon(TICK, 'RGM_tick');
+        r.tick = ui.tickBox();
+        r.line = add(el('RGM_line RGM_rowLine'), r.tick.root, r.root);
         r.picture = el('RGM_picture');
         r.picture.style.backgroundImage = `url(/${portraitOf(r.species, r.type)})`;
         r.names = [ui.textBox('BEAST_strong', ROOM.Species, 'bold'), ui.textBox('', ROOM.Type)];
@@ -74,10 +77,10 @@ export function createReserve(env) {
         r.worth = el('BEAST_strong');
         r.coin = ui.icon(CREDITS, 'RGM_coin');
         r.said = ui.textBox('RGM_state', ROOM.State);
-        add(r.root, add(el('BEAST_cell RGM_cTick'), r.tick), add(el('BEAST_cell RGM_cPicture'), r.picture), add(el('BEAST_cell RGM_cSpecies'), r.names[0].root),
+        add(r.root, add(el('BEAST_cell RGM_cPicture'), r.picture), add(el('BEAST_cell RGM_cSpecies'), r.names[0].root),
             add(el('BEAST_cell RGM_cType'), r.names[1].root), el('BEAST_cell RGM_cAnimals', number(r.animals)),
             add(el('BEAST_cell RGM_cCredits'), r.worth, r.coin), add(el('BEAST_cell RGM_cState'), r.said.root));
-        r.root.addEventListener('click', () => {
+        r.line.addEventListener('click', () => {
             if (!free(r)) return;
             r.picked = !r.picked;
             paint();
@@ -88,11 +91,11 @@ export function createReserve(env) {
     function paintRow(r) {
         ui.setClass(r.root, 'BEAST_on', r.picked);
         ui.setClass(r.root, 'BEAST_off', r.gone);
-        ui.setClass(r.root, 'RGM_free', free(r));
+        ui.setClass(r.line, 'RGM_free', free(r));
         // The game restyles only what a class is set on, not what is inside it
         ui.setClass(r.coin, 'RGM_lit', r.picked);
-        ui.setClass(r.tick, 'RGM_ticked', r.picked || r.state === 'released');
-        ui.setClass(r.tick, 'RGM_done', r.state === 'released');
+        r.tick.set(r.picked);
+        ui.setClass(r.tick.root, 'RGM_noTick', r.gone);
         ui.setClass(r.said.root, 'BEAST_good', r.state === 'released');
         ui.setClass(r.said.root, 'BEAST_bad', r.state === 'failed');
         ui.setText(r.worth, r.credits == null ? '–' : number(r.credits));
@@ -101,19 +104,20 @@ export function createReserve(env) {
 
     function paint() {
         const p = picked();
-        const waiting = rows.filter(r => !r.gone).length;
-        ui.setText(title, rows.length ? counted(waiting, 'Release Group') : 'Release Groups');
-        all.set({ label: 'All', disabled: !!run || !rows.some(r => !r.gone && !r.picked) });
-        none.set({ label: 'None', disabled: !!run || !p.length });
+        ui.setText(count, rows.length ? counted(open().length, 'group') : '');
+        all.set(allOn());
+        ui.setClass(all.root, 'RGM_free', !run && open().length > 0);
         for (const r of rows) paintRow(r);
         ui.setText(foot, others ? `${counted(others, 'group')} ${others === 1 ? 'needs' : 'need'} another reserve` : '');
+        ui.setClass(foot, 'RGM_off', !others);
         groups.set(number(p.length));
         animals.set(number(p.reduce((n, r) => n + r.animals, 0)));
         // One unknown makes the sum unknown
         reward.set(p.some(r => r.credits == null) ? '–' : number(p.reduce((n, r) => n + r.credits, 0)));
         go.set({ label: p.length ? `Release ${counted(p.length, 'group')}` : 'Release', disabled: !!run || !p.length });
         const show = run || last;
-        ui.setClass(runPane, 'RGM_off', !show);
+        ui.setClass(runPart, 'RGM_off', !show);
+        ui.setClass(go.root, 'RGM_off', !!run);
         ui.setClass(stop.root, 'RGM_off', !run);
         if (!show) return;
         ui.setText(runTitle, run ? `Releasing ${number(Math.max(1, run.at))} of ${number(run.total)}` : 'Last release');
@@ -133,7 +137,7 @@ export function createReserve(env) {
         rows.sort((a, b) => by(a.speciesName, b.speciesName) || by(a.typeName, b.typeName) || (b.credits || 0) - (a.credits || 0) || by(a.id, b.id));
         for (const r of rows) {
             if (!r.root) buildRow(r);
-            well.content.appendChild(r.root);
+            well.content.appendChild(r.line);
         }
         if (!rows.length) well.content.appendChild(empty);
         ui.setText(empty, note);
@@ -143,7 +147,7 @@ export function createReserve(env) {
 
     function pickAll(on) {
         if (run) return;
-        for (const r of rows) r.picked = on && !r.gone;
+        for (const r of open()) r.picked = on;
         paint();
     }
 
@@ -202,7 +206,7 @@ export function createReserve(env) {
             if (t.credits != null) r.credits = t.credits;
             if (t.state !== 'releasing') r.picked = false;
             if (t.state === 'released') r.gone = true;
-            if (t.state === 'releasing') well.reveal(r.root);
+            if (t.state === 'releasing') well.reveal(r.line);
         }
         paint();
     }

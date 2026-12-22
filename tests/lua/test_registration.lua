@@ -74,7 +74,7 @@ local tPages = {}
 for i, p in ipairs(tMod.pages) do
 	tPages[i] = p.name .. " " .. p.where .. " " .. p.width
 end
-check(table.concat(tPages, ", ") == "Reserve park 78, Planner hub 98", "a page in the reserve and one in the hub")
+check(table.concat(tPages, ", ") == "Reserve park 81, Planner hub 98", "a page in the reserve and one in the hub")
 check(tMod.hub.scripts[1] == "js/mods/rgm/hub.js" and tMod.hub.css[1] == "css/mods/rgm.css", "the hub's script and style")
 tMod.tick.fn(0.1, "park")
 tMod.onWorld("park-close")

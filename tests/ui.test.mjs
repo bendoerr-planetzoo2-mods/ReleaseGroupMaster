@@ -2,13 +2,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDocument } from './helpers/dom.mjs';
-import { counted, createUi, listOf, number, thumbOf } from '../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/ui.js';
+import { counted, createUi, levelOf, listOf, number, thumbOf } from '../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/ui.js';
 import { fitTextEm, textEm } from '../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/text.js';
 
 test('numbers and counts', () => {
     assert.deepEqual([0, 999, 1000, 1234567.4].map(number), ['0', '999', '1,000', '1,234,567']);
     assert.deepEqual([counted(1, 'group'), counted(0, 'group'), counted(2000, 'group')], ['1 group', '0 groups', '2,000 groups']);
     assert.deepEqual([listOf([1]), listOf({}), listOf({ 1: 'a' }), listOf(null)], [[1], [], ['a'], []]);
+});
+
+test('a gene\'s color, as the game\'s', () => {
+    assert.deepEqual([0, 0.32, 0.33, 0.65, 0.66, 1].map(levelOf), ['BEAST_bad', 'BEAST_bad', 'BEAST_warn', 'BEAST_warn', 'BEAST_good', 'BEAST_good']);
+});
+
+test('the search: a moment after the last key, at once with Enter, and Esc keeps the text', () => {
+    const later = [], got = [];
+    const ui = createUi({ document: fakeDocument(), setTimeout: fn => later.push(fn) });
+    const root = ui.search('Species Search', t => got.push(t)), input = root.one('RGM_searchInput');
+    const type = t => { input.value = t; input.fire('input'); };
+    const press = key => { let passed = true; input.fire('keydown', { key, stopPropagation() { passed = false; } }); return passed; };
+    type('b');
+    type('bu');
+    assert.ok(root.one('RGM_searchPrompt').classList.contains('RGM_hasText'));
+    later.shift()();
+    assert.deepEqual(got, [], 'too soon after the second key');
+    later.shift()();
+    assert.deepEqual(got, ['bu'], 'one answer for two keys');
+    type('buf');
+    assert.equal(press('Enter'), false, 'the page doesn\'t hear it');
+    press('Enter');
+    assert.deepEqual([got, input.blurs], [['bu', 'buf'], 2], 'the same text is no news');
+    for (const fn of later.splice(0)) fn();
+    assert.deepEqual(got, ['bu', 'buf'], 'and not again later');
+    assert.deepEqual([press('Escape'), press('a'), input.value, input.blurs], [false, true, 'buf', 3]);
+    input.fire('focus');
+    assert.ok(root.classList.contains('RGM_focused') && root.one('RGM_searchFrame').classList.contains('RGM_focused'));
+    input.fire('blur');
+    assert.equal(root.classList.contains('RGM_focused'), false);
+    root.one('RGM_searchClear').fire('click');
+    assert.deepEqual([got.at(-1), input.value, root.one('RGM_searchClear').classList.contains('RGM_hasText')], ['', '', false]);
+});
+
+test('the tooltip stays on the page, and goes when what it is of has gone', () => {
+    const at = { page: { left: 0, top: 0, width: 1920, height: 1080 }, low: { left: 1900, top: 1000, width: 10, height: 20 }, high: { left: 100, top: 100, width: 10, height: 20 }, RGM_probeRem: { width: 180, height: 1 }, RGM_probeEm: { width: 180, height: 1 } };
+    const document = fakeDocument(n => at[n.className]);
+    document.body.getBoundingClientRect = () => ({ ...at.page, right: 1920, bottom: 1080 });
+    const ui = createUi({ document, setTimeout() {} });
+    const low = ui.addTip(ui.el('low'), () => 'Genetic Diversity 52%, at least 25%'), high = ui.addTip(ui.el('high'), () => 'Short');
+    document.body.appendChild(low);
+    document.body.appendChild(high);
+    ui.measure(document.body);
+    document.layOut(document.body);
+    ui.measure(document.body);
+    low.fire('mouseenter');
+    const tip = document.body.one('RGM_tip');
+    assert.deepEqual([tip.style.top, tip.style.bottom], ['auto', '84px'], 'over it, low on the page');
+    assert.ok(parseInt(tip.style.left, 10) < 1650, `${tip.style.left}: not past the page's edge`);
+    high.fire('mouseenter');
+    assert.deepEqual([tip.style.left, tip.style.top, tip.style.bottom], ['100px', '124px', 'auto']);
+    document.body.fire('mousemove');
+    assert.ok(tip.classList.contains('RGM_tipOn'));
+    document.body.removeChild(high);
+    document.body.fire('mousemove');
+    assert.equal(tip.classList.contains('RGM_tipOn'), false);
 });
 
 test('a text is cut to its room, at a word when that leaves enough', () => {
