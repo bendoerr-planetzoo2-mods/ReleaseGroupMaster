@@ -25,6 +25,7 @@ export function createPlanner(source, env) {
     let results = [];                       // what became of the groups in the last run: { group, ok, why }
     let making = null;                      // { total, done, group, stopping } while groups are made
     let inHand = null;                      // the group being made, a promise of its result: it goes on when the page closes
+    const left = new Set();                 // the animals in groups made: for a moment the game still lists them as stored
     let first = null;                       // the species the player looks at is read first
     let status = 'loading', why = null;
     let turn = 0;                           // raised by open() and close(): older work stops
@@ -65,10 +66,11 @@ export function createPlanner(source, env) {
             return;
         }
         if (mine !== turn) return;
-        const animals = data.animals.filter(a => !a.out);
-        s.animals = data.animals.length;
+        const stored = data.animals.filter(a => !left.has(a.id));
+        const animals = stored.filter(a => !a.out);
+        s.animals = stored.length;
         s.out = new Map();
-        for (const a of data.animals) if (a.out) s.out.set(a.out, (s.out.get(a.out) || 0) + 1);
+        for (const a of stored) if (a.out) s.out.set(a.out, (s.out.get(a.out) || 0) + 1);
         // The pair values are asked by the animals' places in the whole list
         const place = animals.map(a => data.animals.indexOf(a));
         s.problem = createProblem({ animals, types: data.types, pairs: (a, b) => data.pairs(place[a], place[b]) });
@@ -110,6 +112,7 @@ export function createPlanner(source, env) {
             const late = await inHand;
             if (mine !== turn) return;
             results = [late];
+            if (late.ok || late.unsure) leave(late.group);
         }
         try {
             const r = await source.species();
@@ -161,8 +164,10 @@ export function createPlanner(source, env) {
         env.changed('cart');
     }
 
+    const leave = g => { for (const a of g.animals) left.add(a.id); };
     // A made group's animals have left the storage
     function gone(g) {
+        leave(g);
         slots.used += 1;
         const s = byId(g.species), ids = new Set(g.animals.map(a => a.id));
         const stays = x => !x.animals.some(a => ids.has(a.id));
