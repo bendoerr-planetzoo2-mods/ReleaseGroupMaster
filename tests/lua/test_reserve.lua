@@ -80,6 +80,19 @@ local wild = {
 		end
 		take(s)
 	end,
+	SetWildAreaBackgroundWorld = function(_, s) note("reserve " .. tostring(s)) G.sReserve = s end,
+	-- The game clears the list, then fills it over a few frames; without the reserve every reward is 0
+	UpdateAvailableReleaseGroups = function()
+		note("work out")
+		G.tCredits = {}
+		if G.tWorth ~= nil then
+			G.tDue[#G.tDue + 1] = { n = G.nClock + 0.3, fn = function()
+				for s, n in pairs(G.tWorth) do
+					G.tCredits[s] = G.sReserve ~= nil and n or 0
+				end
+			end }
+		end
+	end,
 }
 -- Contexts are paths here
 local ui2 = {
@@ -98,6 +111,7 @@ local ui2 = {
 local manager = {
 	SetQueuedReleaseGroup = function(_, s) note("queue " .. tostring(s)) G.sQueued = s end,
 	GetQueuedReleaseGroup = function() return G.sQueued end,
+	GetLoadedZooGuid = function() return "zoo-1" end,
 }
 api = {
 	world = { GetWorldAPIs = function() return { wildterritory = wild } end },
@@ -215,7 +229,51 @@ check(t[1].credits == 1067 and t[2].credits == nil, "a row's reward, or none whe
 open({ bNoHubData = true })
 tOn.RGM_List(1)
 run(0.2)
-check(tSent[1][2].groups[1].credits == nil, "no reward before the hub's screen has been open")
+check(tSent[1][2].groups[1].credits == nil, "no reward without the hub's data")
+
+-- The rewards: the game works them out only when asked
+local function calls()
+	local t = {}
+	for _, s in ipairs(G.tLog) do
+		if not string.find(s, "^credits") then t[#t + 1] = s end
+	end
+	return table.concat(t, ", ")
+end
+open({ tCredits = { a = 0, b = 0, c = 0 }, tWorth = { a = 535, b = 345, c = 46 } })
+tOn.RGM_List(1)
+run(0.1)
+is(got("RGM_Groups"), "list of 3", "the list doesn't wait for the rewards")
+check(tSent[1][2].groups[1].credits == nil, "a reward of 0 isn't known yet")
+is(calls(), "reserve zoo-1, work out", "the game is told the reserve, then asked")
+run(2)
+is(got("RGM_Groups"), "list of 3, list of 3", "the list comes again with the rewards, once")
+t = tSent[2][2].groups
+check(t[1].credits == 535 and t[2].credits == 345 and t[3].credits == 46, "every reward in the second list")
+run(10)
+is(calls(), "reserve zoo-1, work out", "asked once")
+tOn.RGM_List(1)
+run(1)
+check(got("RGM_Groups") == "list of 3, list of 3, list of 3" and tSent[3][2].groups[1].credits == 535, "known rewards come with the list")
+is(calls(), "reserve zoo-1, work out", "and aren't asked for again")
+open({ tCredits = { a = 9 }, tWorth = { a = 9 } })
+tOn.RGM_List(1)
+run(12)
+check(got("RGM_Groups") == "list of 3, list of 3" and tSent[2][2].groups[1].credits == 9 and tSent[2][2].groups[2].credits == nil, "the rewards there are, if some never come")
+is(calls(), "reserve zoo-1, work out", "no second try for those")
+local fnWork = wild.UpdateAvailableReleaseGroups
+wild.UpdateAvailableReleaseGroups = nil
+open()
+tOn.RGM_List(1)
+run(8)
+is(got("RGM_Groups"), "list of 3", "a game without the call: the list, without rewards")
+wild.UpdateAvailableReleaseGroups = fnWork
+open({ tCredits = { a = 0 }, tWorth = { a = 1, b = 2, c = 3 } })
+tOn.RGM_List(1)
+run(0.1)
+Reserve.OnWorld("park-close")
+Reserve.Attach(oView)
+run(8)
+is(got("RGM_Groups"), "list of 3", "no second list once the reserve is left, nor in the next park")
 open({ bLoading = true })
 tOn.RGM_List(1)
 run(5)
@@ -244,16 +302,15 @@ wild.RequestReleaseCommittedGroup = fnRelease
 open()
 tOn.RGM_Release("a,b,a", false)
 check(#G.tLog == 0, "a release doesn't start in the page's event")
-run(6)
+run(4)
 is(got("RGM_Group"), "a releasing, a released 500, b releasing, b released 500", "two groups, one after the other, a double one once")
 is(got("RGM_Done"), "2 1000", "the run's end with its count and credits")
 is(table.concat(G.tLog, ", "), "listen 7, release a, release b, unlisten 7, autosave owner zooauto", "the game's calls in order")
 is(got("RGM_Groups"), "list of 1", "a new list after the run")
 check(tSent[#tSent][2].groups[1].credits == nil and logged("^credits") == 0, "the hub's list isn't read just after a release")
 run(4)
-tOn.RGM_List(1)
-run(0.2)
-check(logged("^credits") == 1, "it is read again later")
+check(logged("^credits") > 0, "it is read again later")
+is(calls(), "listen 7, release a, release b, unlisten 7, autosave owner zooauto, reserve zoo-1, work out", "and the game asked for what is missing")
 
 -- The pause between groups, and one group at a time
 open(nil, 3)

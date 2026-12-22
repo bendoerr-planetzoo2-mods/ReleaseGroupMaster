@@ -2,7 +2,8 @@
 --
 -- The page sends                        and gets
 --   RGM_List(1)                           RGM_Groups({ groups = { { id, species, type, animals, ok, credits } } })
---                                         or RGM_Groups({ why = "..." })
+--                                         or RGM_Groups({ why = "..." }). A second one follows if the
+--                                         game still had to work out the rewards
 --   RGM_Release("id,id,...", cutscene)    RGM_Group({ id, state, credits, why }) as each group's state
 --                                         changes, then RGM_Done({ released, credits, why })
 --   RGM_Stop(1)                           the run ends after the group in hand
@@ -41,6 +42,8 @@ local REWARD_S        = 1     -- the reward can come just after the answer
 local CUTSCENE_S      = 60    -- a cutscene takes about 15 s
 local LOADING_S       = 20    -- the game can still be loading the groups when the reserve opens
 local SETTLE_S        = 3     -- don't read the hub's list this soon after a release: the game may be rebuilding it
+local REWARDS_S       = 5     -- the game works the rewards out over a few frames
+local LOOK_S          = 0.25  -- between looks at them
 local PAUSE_S         = 1.5   -- between groups, if BEAST doesn't say
 local FRAME_MOST_S    = 0.5   -- a longer frame counts as this much: a stall isn't silence
 local RELEASE_REQUEST = 50    -- the server's number for a release, in its errors
@@ -77,11 +80,34 @@ local function queue()
 	return api.game.GetEnvironment():RequireInterface("Interfaces.IBackgroundWorldDataManager")
 end
 
--- What the game pays for a group, or nil. The hub's Release Groups screen fills this, so it can be
--- missing until that screen has been open.
+-- What the game pays for a group, or nil: it's 0 until the game has worked it out (askRewards).
 local function creditsOf(sId)
 	local n = game().Value({ "hubAnimalsData", "releaseGroupsData", "groups", sId }, "creditsValue")
 	return type(n) == "number" and n > 0 and n or nil
+end
+
+-- The rewards depend on the reserve. The game works them out when it's told which one is loaded, and
+-- does that only when its own Release Groups screen opens. So do what that screen does. It has to
+-- run in the park's world: the hub's copy stands still while a park is open.
+local function askRewards()
+	local bOk, sError = pcall(function()
+		local w = wild()
+		w:SetWildAreaBackgroundWorld(queue():GetLoadedZooGuid())
+		w:UpdateAvailableReleaseGroups()
+	end)
+	if not bOk then
+		log("warn", "no rewards: " .. tostring(sError))
+	end
+	return bOk
+end
+
+local function rewardsKnown()
+	for sId in pairs(wild():GetReleaseGroupUIData()) do
+		if creditsOf(sId) == nil then
+			return false
+		end
+	end
+	return true
 end
 
 local function sendList(bCredits)
@@ -268,7 +294,32 @@ local function list()
 		return
 	end
 	R.bList, R.nListAt = false, nil
-	sendList(R.nReleasedAt == nil or R.nTime - R.nReleasedAt >= SETTLE_S)
+	local nSettled = R.nReleasedAt and R.nReleasedAt + SETTLE_S or 0
+	local bRead = R.nTime >= nSettled
+	sendList(bRead)
+	R.tLook = not (bRead and rewardsKnown()) and { nNext = nSettled } or nil
+end
+
+-- Waits for the rewards, then sends the list again
+local function look()
+	local t = R.tLook
+	if R.nTime < t.nNext then
+		return
+	end
+	t.nNext = R.nTime + LOOK_S
+	local bKnown = rewardsKnown()
+	if bKnown or (t.nUntil ~= nil and R.nTime >= t.nUntil) then
+		if t.nUntil ~= nil then
+			log("info", string.format("rewards %s after %.2f s", bKnown and "known" or "not all known", R.nTime - t.nUntil + REWARDS_S))
+		end
+		R.tLook = nil
+		sendList(true)
+	elseif t.nUntil == nil then
+		t.nUntil = R.nTime + REWARDS_S
+		if not askRewards() then
+			R.tLook = nil
+		end
+	end
 end
 
 -- As the release cutscene does it
@@ -300,6 +351,8 @@ Reserve.Tick = function()
 		end
 	elseif R.bSave then
 		save()
+	elseif R.tLook ~= nil then
+		look()
 	end
 end
 
@@ -307,7 +360,7 @@ end
 Reserve.OnWorld = function(sEvent)
 	if sEvent == "park-close" or sEvent == "shutdown" then
 		unlisten()
-		R.tRun, R.bList, R.nListAt, R.bSave, R.nReleasedAt, R.oView = nil, false, nil, false, nil, nil
+		R.tRun, R.bList, R.nListAt, R.tLook, R.bSave, R.nReleasedAt, R.oView = nil, false, nil, nil, false, nil, nil
 	end
 end
 
