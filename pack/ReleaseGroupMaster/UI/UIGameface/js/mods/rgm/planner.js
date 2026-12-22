@@ -13,8 +13,9 @@ const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
 // source: {
 //   species() -> promise of { species: [{ id, name, picture }], slots: { used, total } },
-//   read(id) -> promise of { animals: [{ id, name, female, stage, genes, exhibit, out }], types, pairs(a, b) },
-//       one at a time; out is why an animal can't be planned, or null; a type is model.js's with a name
+//   read(id) -> promise of { animals: [{ id, name, female, stage, genes, exhibit, out, away }], types, pairs(a, b) },
+//       one at a time; out is why an animal can't be planned, or null; away: it isn't in storage now; a
+//       type is model.js's with a name
 //   make(group) -> promise of { ok, why } }
 // env: { now(), setTimeout, pause() (seconds between groups made), changed(what) }: 'plan' when what is
 // proposed has changed, 'cart' when only the cart has
@@ -65,7 +66,7 @@ export function createPlanner(source, env) {
         }
         if (mine !== turn) return;
         const animals = data.animals.filter(a => !a.out);
-        s.animals = data.animals.length;
+        s.animals = data.animals.filter(a => !a.away).length;
         s.out = new Map();
         for (const a of data.animals) if (a.out) s.out.set(a.out, (s.out.get(a.out) || 0) + 1);
         // The pair values are asked by the animals' places in the whole list

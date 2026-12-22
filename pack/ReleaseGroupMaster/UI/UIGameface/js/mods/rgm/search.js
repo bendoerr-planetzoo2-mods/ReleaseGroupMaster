@@ -23,20 +23,26 @@ function shuffle(list, random) {
 }
 const some = (n, random) => Math.floor(random() * n);
 
-// One try at a mix: its groups filled with the lowest scores there are, then swapped until all limits
-// hold. p can be a part of a species: its males and females are the ones used. Returns groups or null
+// One try at a mix: its groups filled with the lowest scores each type takes, the choosiest type first,
+// then swapped until all limits hold. p can be a part of a species: its males and females are the ones
+// used. Returns groups or null
 export function fill(p, mix, random) {
-    let m = 0, f = 0;
-    p.types.forEach((t, k) => {
-        m += mix[k] * t.males;
-        f += mix[k] * t.females;
-    });
-    const males = shuffle(p.males.slice(0, m), random), females = shuffle(p.females.slice(0, f), random);
-    const left = p.males.slice(m).concat(p.females.slice(f));
+    const left = p.males.concat(p.females);
+    // The type's animals of one sex, taken out of those left; any others if there are too few
+    const take = (type, female, k) => {
+        const mine = left.filter(i => p.animals[i].female === female);
+        const fit = mine.filter(i => p.fits(type, i)), who = fit.concat(mine.filter(i => !p.fits(type, i))).slice(0, k);
+        for (const i of who) left.splice(left.indexOf(i), 1);
+        return shuffle(who, random);
+    };
+    const takers = p.types.map(t => p.males.concat(p.females).filter(i => p.fits(t, i)).length);
     const groups = [];
-    p.types.forEach((type, k) => {
+    for (const k of p.types.map((_, i) => i).sort((a, b) => takers[a] - takers[b])) {
+        const type = p.types[k];
+        const males = take(type, false, mix[k] * type.males), females = take(type, true, mix[k] * type.females);
+        if (males.length < mix[k] * type.males || females.length < mix[k] * type.females) return null;
         for (let c = 0; c < mix[k]; c++) groups.push({ type, members: [...males.splice(0, type.males), ...females.splice(0, type.females)] });
-    });
+    }
     const female = i => p.animals[i].female;
     const miss = groups.map(g => p.short(g.type, g.members));
     for (let stuck = 0; miss.some(x => x > 0); stuck++) {

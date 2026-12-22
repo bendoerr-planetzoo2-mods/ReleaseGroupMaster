@@ -57,6 +57,28 @@ Game.Missing = function(o, tNames)
 	return nil
 end
 
+-- Delete a group that isn't finished yet. The game deletes the one that is selected, so make sure of that
+Game.DeletePending = function(oMode, sId)
+	if api.world.GetWorldAPIs().wildterritory:GetSelectedHUBReleaseGroup() ~= sId then
+		oMode:SelectReleaseGroup(sId)
+	end
+	oMode:_ConfirmDeleteGroup()
+end
+
+-- What the server says about release groups goes to fn, until the function this returns is called
+Game.ListenToGroups = function(fn)
+	local m = api.messaging
+	local function each(tMessages)
+		for _, t in ipairs(tMessages) do
+			fn(t.sEvent, t.sReleaseGroupGUID)
+		end
+	end
+	m.RegisterGlobalReceiver(m.MsgType_PlanetHubReleaseGroupMessage, each)
+	return function()
+		pcall(m.UnregisterGlobalReceiver, m.MsgType_PlanetHubReleaseGroupMessage, each)
+	end
+end
+
 -- The page's events. The game calls a listener with the last argument it was added with, then the
 -- event's values.
 Game.On = function(oView, sEvent, nArgs, fn)

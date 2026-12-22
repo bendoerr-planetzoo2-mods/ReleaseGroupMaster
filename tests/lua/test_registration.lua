@@ -63,9 +63,11 @@ package.loaded["RGM.Groups"] = {
 	Busy = function() return true end,
 }
 local fnStoragePause
+local bChecking = false
 package.loaded["RGM.Storage"] = {
-	Tick = function(b) tCalls[#tCalls + 1] = "storage " .. tostring(b) end,
-	OnLeave = function() tCalls[#tCalls + 1] = "storage left" end,
+	Checking = function() return bChecking end,
+	Tick = function(m, b) tCalls[#tCalls + 1] = "storage " .. m .. " " .. tostring(b) end,
+	OnLeave = function(m) tCalls[#tCalls + 1] = "storage left " .. m end,
 	Attach = function(v, fn) tCalls[#tCalls + 1], fnStoragePause = "storage " .. v, fn end,
 }
 local tPages = {}
@@ -88,8 +90,10 @@ end
 check(table.concat(tNames, " ") == "Editors.Animal.ReleaseToWildUIMode.TransitionOut StartScreen.Globe.ReleaseGroupsHubMode.Advance StartScreen.Globe.ReleaseGroupsHubMode.TransitionOut", "three hooks: " .. table.concat(tNames, " "))
 tHooks[1].after()
 tHooks[2].before("mode")
+bChecking = true
+tHooks[2].before("mode")
 tHooks[3].before("mode")
-check(table.concat(tCalls, ", ") == "tick, park-close, attach hub view, storage hub view, attach park view, 13 NotAllowed 50, error 13, over, tab mode, storage true, leave mode, storage left", "BEAST's calls reach the engine: " .. table.concat(tCalls, ", "))
+check(table.concat(tCalls, ", ") == "tick, park-close, attach hub view, storage hub view, attach park view, 13 NotAllowed 50, error 13, over, tab mode, storage mode true, storage mode true, leave mode, storage left mode", "BEAST's calls reach the engine: " .. table.concat(tCalls, ", "))
 check(fnPause() == 4 and fnStoragePause() == 4, "the pause is BEAST's action pause")
 
 print(nFailed == 0 and "all passed" or (nFailed .. " failed"))

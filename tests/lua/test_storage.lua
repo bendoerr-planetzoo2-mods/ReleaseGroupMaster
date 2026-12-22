@@ -23,7 +23,7 @@ function module(sName)
 end
 
 local STEP = 0.02
-local G, tSent, tOn, Storage
+local G, tSent, tOn, Storage, mode
 local function note(s) G.tLog[#G.tLog + 1] = s end
 
 local function animal(sName, nGender, nMaturity, o)
@@ -33,11 +33,11 @@ local function animal(sName, nGender, nMaturity, o)
 end
 local function percent(n) return { value = "[PERCENTAGE:Value=(" .. n .. ")]" } end
 local function game(tOptions)
-	G = { nClock = 50, tLog = {}, nDelay = 0.1, tCreate = {}, tStore = { groupsInStorage = 22, storageCapacity = 100 },
+	G = { nClock = 50, tLog = {}, nDelay = 0.1, nMade = 174, tPending = {}, tReceivers = {}, tWarnings = {}, tTags = {}, tCreate = {}, tStore = { groupsInStorage = 22, storageCapacity = 100 },
 		tSpecies = {
 			Oryx = { a2 = animal("Bo", 1, 2), a1 = animal("Ada", 0, 0), a3 = animal("Cy", 0, 1, { bForSale = true }) },
 			Zebra = {},
-			Fish = { f1 = animal("Fin", 2, 1) },
+			Fish = { fish1 = animal("Fin", 2, 1) },
 		},
 		tTypes = {
 			Oryx = {
@@ -61,6 +61,54 @@ local wild = {
 	SetPendingGroupSpeciesToCreate = function(_, s) note("species " .. s) later(function() G.sPicked = s G.tCreate.groupTypes = G.tTypes[s] end) end,
 	SetPendingGroupSocialGroupToCreate = function(_, n) note("type " .. n) later(function() G.tCreate.requirements = G.tTypes[G.sPicked][tostring(n)] end) end,
 }
+wild.GetSelectedHUBReleaseGroup = function() return G.sSelected end
+local function message(sEvent, sId)
+	for _, fn in ipairs(G.tReceivers) do
+		fn({ { sEvent = sEvent, sReleaseGroupGUID = sId } })
+	end
+end
+-- The tab: groups made, their edit window's data, groups deleted
+mode = {
+	_SelectSpeciesToCreate = function(_, s) note("species " .. s) G.sSpecies = s end,
+	_SelectSocialGroupToCreate = function(_, n) note("type " .. n) G.nType = n end,
+	_ConfirmGroupCreation = function()
+		note("make")
+		if G.bFull then return end
+		later(function()
+			G.nMade = G.nMade + 1
+			G.tPending["G#" .. G.nMade] = { G.sSpecies, G.nType }
+			message("PendingGroupCreated", "G#" .. G.nMade)
+		end)
+	end,
+	SelectReleaseGroup = function(_, s)
+		note(s == G.sSelected and "WINDOW OPENED" or "select " .. s)
+		G.sSelected = s
+	end,
+	_EditCurrentGroup = function()
+		note("edit")
+		if G.bBlind then return end
+		later(function()
+			G.tWindow = {}
+			local t = G.tPending[G.sSelected]
+			if t == nil then return end
+			local g = G.tTypes[t[1]][tostring(t[2])].genders
+			local tSex = {}
+			for _, x in pairs(g) do tSex[x.gender] = true end
+			for sId, a in pairs(G.tSpecies[t[1]]) do
+				if tSex[a.nGender] then
+					local w = G.tWarnings[sId]
+					G.tWindow["Animal_" .. sId] = { disabled = w ~= nil, storageTag = G.tTags[sId] or 0, warningTooltips = w or {} }
+				end
+			end
+		end)
+	end,
+	_ConfirmDeleteGroup = function()
+		note("delete " .. tostring(G.sSelected))
+		if G.bNoDelete then return end
+		local s = G.sSelected
+		later(function() G.tPending[s] = nil G.tWindow = nil message("PendingGroupDeleted", s) end)
+	end,
+}
 local animals = {
 	GetMarketAnimalCompareMatesData = function(_, sId, n)
 		check(n == 2, "an animal is asked by its own ID")
@@ -79,9 +127,14 @@ api = {
 	time = { GetTotalTimeUnscaled = function() return G.nClock end },
 	ui2 = {
 		GetNoCreateDataStoreContext = function(a, b) return b and a .. "/" .. b or a end,
-		GetDataStoreElement = function(_, sKey) return G.tStore[sKey] end,
+		GetDataStoreElement = function(c, sKey)
+			local sWho = string.match(c, "editGroupData/animals/unselected/(.+)$")
+			if sWho then return G.tWindow and G.tWindow[sWho] and G.tWindow[sWho][sKey] end
+			return G.tStore[sKey]
+		end,
 		GetDataStoreContextAsTable = function(c)
 			local s = string.match(c, "[^/]+$")
+			if string.find(c, "unselected/Animal_", 1, true) then return G.tWindow and G.tWindow[s] end
 			check(s == "animals" or s == "groupTypes" or s == "requirements", "only the create window's small lists are read whole: " .. c)
 			if s ~= "animals" then return G.tCreate[s] end
 			G.nReadAll = (G.nReadAll or 0) + 1
@@ -91,6 +144,15 @@ api = {
 				t["animal_" .. sId] = { id = sId, label = "[Animal_" .. sId .. "]", thumbnail = "Thumbnail_" .. sId, isLocked = G.sLocked == sId }
 			end
 			return t
+		end,
+	},
+	messaging = {
+		MsgType_PlanetHubReleaseGroupMessage = 7,
+		RegisterGlobalReceiver = function(_, fn) G.tReceivers[#G.tReceivers + 1] = fn end,
+		UnregisterGlobalReceiver = function(_, fn)
+			for i = #G.tReceivers, 1, -1 do
+				if G.tReceivers[i] == fn then table.remove(G.tReceivers, i) end
+			end
 		end,
 	},
 }
@@ -114,11 +176,16 @@ local function run(nSeconds, bBusy)
 		for i = #(G.tDue or {}), 1, -1 do
 			if G.nClock >= G.tDue[i].n then table.remove(G.tDue, i).fn() end
 		end
-		Storage.Tick(bBusy == true)
+		Storage.Tick(mode, bBusy == true)
 	end
 end
 local function why(n) return tSent[n or #tSent] and tSent[n or #tSent][2].why end
 local function log() return table.concat(G.tLog, ", ") end
+local function tidy(sWhat)
+	check(next(G.tPending) == nil, sWhat .. ": no empty group left")
+	check(#G.tReceivers == 0, sWhat .. ": no listener left")
+	check(string.find(log(), "WINDOW", 1, true) == nil, sWhat .. ": the game's window stays shut")
+end
 
 -- The species with animals in storage
 open()
@@ -131,8 +198,10 @@ is(t.species[1].id .. " " .. t.species[2].id .. " " .. #t.species, "Fish Oryx 2"
 check(t.species[2].name == "[Animal_Oryx]" and t.species[2].picture == "Thumbnail_Oryx" and t.species[2].locked == false, "a species' name and picture")
 check(t.used == 22 and t.total == 100 and t.pause == 1.5, "the slots, and the pause between actions")
 is(log(), "", "no species or type is picked for the list")
+G.tSpecies.Fish.fish1.bForSale = true
 tOn.RGM_Species(1)
 run(1)
+check(#tSent[2][2].species == 1, "a species with only animals on the Market isn't listed")
 check(G.nReadAll == 1 and #tSent == 2, "the game's list of species is read once a session")
 open({ sLocked = "Oryx" })
 tOn.RGM_Species(1)
@@ -143,7 +212,8 @@ tOn.RGM_Species(1)
 run(1)
 is(why(), "The game hasn't loaded its species", "no list of species")
 
--- One species: its animals, and what its types ask
+-- One species: its animals, and what its types ask. Two or more males and no five females: only the
+-- bachelors could be made, and they need a juvenile, so no empty group is made
 open()
 tOn.RGM_Stock("Oryx")
 run(0.3)
@@ -160,14 +230,132 @@ local m, b = t.types[1], t.types[2]
 check(#t.types == 2 and m.id == 0 and m.name == "[Mixed]" and m.males == 1 and m.females == 5 and m.any == 0 and m.juveniles == 0, "a type's animals")
 check(m.longevity == 0.15 and m.diversity == 0.25 and m.fertility == 0 and m.immunity == 0, "its limits, 0 to 1")
 check(b.id == 2 and b.males == 3 and b.females == 0 and b.juveniles == 1 and b.longevity == 0, "another type, with none of the first one's limits")
-is(log(), "species Oryx, type 0, type 2", "the create window's steps, in order")
+is(log(), "species Oryx, type 0, type 2", "the create window's steps, in order, and no group")
+tidy("too few animals")
 tOn.RGM_Stock("Oryx")
 run(0.3)
 check(#tSent == 2 and #tSent[2][2].types == 2, "a species' limits are read once a session")
 is(log(), "species Oryx, type 0, type 2", "and not picked again")
+G.tTypes.Fish["0"].genetics.shoalHealth = percent(30)
 tOn.RGM_Stock("Fish")
 run(1)
-check(tSent[3][2].types[1].any == 15, "a shoal counts animals of any sex")
+check(tSent[3][2].types[1].any == 15 and tSent[3][2].types[1].health == 0.3, "a shoal counts animals of any sex, and has a health")
+check(string.find(log(), "make", 1, true) == nil, "no empty group of a shoal")
+
+-- The empty group: the game's own warnings, and the player's tags
+local function herd(nMales, nFemales)
+	local t2 = {}
+	for i = 1, nMales do t2["m" .. i] = animal("M" .. i, 0, 1) end
+	for i = 1, nFemales do t2["f" .. i] = animal("F" .. i, 1, 1) end
+	return t2
+end
+local function warned(t2)
+	local s = {}
+	for _, x in ipairs(t2) do
+		if x.warning or x.tag ~= 0 then s[#s + 1] = x.id .. " " .. tostring(x.warning) .. " " .. tostring(x.tag) end
+	end
+	return table.concat(s, ", ")
+end
+open({ tWarnings = { m1 = { "[ReleaseGroups_AnimalWarning_Injury]" }, f1 = { "[ReleaseGroups_AnimalWarning_LowFertility]", "[ReleaseGroups_AnimalWarning_Infertile]" },
+	f2 = { "[ReleaseGroups_AnimalWarning_LowImmunity]" } }, tTags = { f3 = 4 } })
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+run(2)
+is(log(), "species Oryx, type 0, type 2, species Oryx, type 0, make, select G#175, edit, delete G#175", "one empty group of a type with both sexes: made, opened and deleted")
+is(warned(tSent[1][2].animals), "f1 Infertile 0, f3 nil 4, m1 Injury 0", "what the game says of an animal itself, and the tag; not what depends on the group")
+tidy("one group")
+open({ tWarnings = { m2 = { "[ReleaseGroups_AnimalWarning_OldAge]" }, f1 = { "[ReleaseGroups_AnimalWarning_Disease]" } } })
+G.tSpecies.Oryx = herd(2, 2)
+G.tTypes.Oryx = { ["3"] = { groupType = 3, animalGroupName = "[F]", genders = { ["0"] = { gender = 1, value = 1 } }, genetics = {} },
+	["4"] = { groupType = 4, animalGroupName = "[M]", genders = { ["0"] = { gender = 0, value = 1 } }, genetics = {} } }
+tOn.RGM_Stock("Oryx")
+run(3)
+is(warned(tSent[1][2].animals), "f1 Disease 0, m2 OldAge 0", "a species without a mixed type: one group for each sex")
+check(string.find(log(), "make, select G#175, edit, delete G#175, species Oryx, type 3, make, select G#176, edit, delete G#176", 1, true) ~= nil, "one after the other: " .. log())
+tidy("two groups")
+G.tSpecies.Oryx = herd(0, 2)
+G.tLog = {}
+tOn.RGM_Stock("Oryx")
+run(3)
+is(log(), "species Oryx, type 3, make, select G#177, edit, delete G#177", "only females: only their type")
+
+G.tSpecies.Oryx = herd(1, 1)
+G.tSpecies.Oryx.m1.bForSale, G.tSpecies.Oryx.f1.bForSale = true, true
+G.tLog = {}
+tOn.RGM_Stock("Oryx")
+run(1)
+is(log(), "", "all of them on the Market: no empty group")
+
+-- A group being made waits for the empty one, and the other way round
+open()
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+for _ = 1, 100 do
+	if Storage.Checking() then break end
+	run(STEP)
+end
+check(Storage.Checking() == true, "checking: " .. log())
+run(2, true)
+check(Storage.Checking() == false and next(G.tPending) == nil and #tSent == 0, "the empty group goes, then the other one's turn comes")
+run(0.1)
+check(#tSent == 1, "and the answer after that")
+tidy("a busy tab")
+
+-- What can go wrong with it
+open({ bFull = true })
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+run(8)
+is(why(), "The game made no group to check the animals with", "no group made")
+tidy("no group made")
+open({ bBlind = true })
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+run(8)
+is(why(), "The game didn't show the animals", "no animals shown")
+tidy("no animals shown")
+open({ bNoDelete = true })
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+run(8)
+is(why(), "An empty group is still on the Release Groups tab", "a group that doesn't go is told")
+open()
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+for _ = 1, 100 do
+	if next(G.tPending) ~= nil then break end
+	run(STEP)
+end
+check(next(G.tPending) ~= nil, "left while it stands")
+G.sSelected = "finished-group"
+Storage.OnLeave(mode)
+run(1)
+check(string.find(log(), "delete finished-group", 1, true) == nil and #tSent == 0, "leaving deletes only the empty group: " .. log())
+tidy("left")
+open()
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+for _ = 1, 100 do
+	if next(G.tPending) ~= nil then break end
+	run(STEP)
+end
+tOn.RGM_Stock("Fish")
+run(2)
+check(#tSent == 2 and tSent[2][2].id == "Fish", "a new question waits until the empty group is gone")
+tidy("asked again")
+local fnEdit = mode._EditCurrentGroup
+mode._EditCurrentGroup = function() error("no such group") end
+open()
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+run(2)
+check(string.find(why(), "^The game's call failed: .*no such group") ~= nil, "a call that fails")
+tidy("a call that fails")
+mode._EditCurrentGroup = nil
+tOn.RGM_Stock("Oryx")
+run(2)
+is(why(), "The game has changed: _EditCurrentGroup is missing", "a function the tab no longer has")
+mode._EditCurrentGroup = fnEdit
 
 -- Many animals: a few a frame
 local tHerd = {}
@@ -231,7 +419,7 @@ check(#tSent == 1 and tSent[1][2].id == "Fish", "the last question counts")
 open()
 tOn.RGM_Stock("Oryx")
 run(0.1)
-Storage.OnLeave()
+Storage.OnLeave(mode)
 run(1)
 check(#tSent == 0, "leaving the tab ends it")
 

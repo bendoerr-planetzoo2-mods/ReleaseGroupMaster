@@ -24,8 +24,9 @@ function open(o = {}) {
         e.cloneNode = () => dress(make(e.className, ...e.children.map(c => c.cloneNode())));
         return dress(e);
     };
-    const button = cls => make(`Button_root round40 ${cls}`, make(`Button_icon ${cls}`));
-    const filters = make('AnimalMarketReleaseGroups_headerFilters', button('secondary'), ...(o.noWhite ? [] : [button('white hover toggled')]));
+    const button = cls => make(`Button_root ${cls}`, make(`Button_icon ${cls}`));
+    // The classes as the game has them on this tab
+    const filters = make('AnimalMarketReleaseGroups_headerFilters', ...(o.noWhite ? [] : [button('round roundInputIconOutsideTop white hover toggled')]), button('round40 secondary roundInputIconOutsideTop disabled'));
     const bar = make('CapacityBar_root'), right = make('AnimalMarketReleaseGroups_rightSideHeader', bar);
     const root = make('AnimalMarketReleaseGroups_root', filters, right);
     let after, show, hide;
@@ -42,7 +43,7 @@ test('the button is the header\'s own white one, first on the right, and stays o
     const p = open();
     p.update();
     assert.deepEqual(p.right.children.map(c => c.className), ['RGM_header', 'CapacityBar_root']);
-    assert.equal(p.button().className, 'Button_root round40 white', 'without the state the game\'s button was in');
+    assert.equal(p.button().className, 'Button_root round roundInputIconOutsideTop white', 'without the state the game\'s button was in');
     assert.equal(p.button().children[0].style.backgroundImage, 'url(/img/icons/IconReleaseToWild.svg)');
     const first = p.button();
     p.update();

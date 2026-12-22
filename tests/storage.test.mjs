@@ -43,6 +43,22 @@ test('one species: its animals, why one is left out, its types and its pairs', a
     assert.deepEqual([r.pairs(0, 1), r.pairs(1, 2), r.pairs(0, 2)], [2 / 60, 4 / 60, 2 / 60]);
 });
 
+test('what the game or the player holds back, and why', async () => {
+    const p = open();
+    const answer = p.source.read('Oryx');
+    p.say('RGM_Stored', { id: 'Oryx', types: [type(0)], animals: [animal('a', { warning: 'Injury', tag: 0 }), animal('b', { warning: 'Infertile', tag: 4 }), animal('c', { tag: 1 }), animal('d', { warning: 'SomethingNew' }), animal('e', { listed: true, warning: 'OldAge' })] });
+    const { animals } = await answer;
+    assert.deepEqual(animals.map(a => a.out), ['injured', 'tagged Keep', null, 'refused by the game', 'listed on the Market']);
+    assert.deepEqual(animals.map(a => a.away), [false, false, false, false, true], 'a listed one isn\'t in storage now');
+});
+
+test('a species of shoals', async () => {
+    const p = open();
+    const answer = p.source.read('Fish');
+    p.say('RGM_Stored', { id: 'Fish', animals: [animal('a')], types: [type(0, { males: 0, females: 0, any: 15, health: 0.3 })] });
+    assert.deepEqual([(await answer).animals[0].out, (await answer).types.length], ['in shoals, which aren\'t planned yet', 0]);
+});
+
 test('a species not researched yet: its animals are counted and left out', async () => {
     const p = open();
     const list = p.source.species();

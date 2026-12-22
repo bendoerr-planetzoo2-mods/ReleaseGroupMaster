@@ -72,12 +72,14 @@ local BEASTEntry = {
 		-- The Release Groups tab: its frames, and the player leaving it
 		local TAB = "StartScreen.Globe.ReleaseGroupsHubMode"
 		add({ module = TAB, func = "Advance", before = function(mode)
-			groups().Tick(mode)
-			storage().Tick(groups().Busy())
+			if not storage().Checking() then
+				groups().Tick(mode)
+			end
+			storage().Tick(mode, groups().Busy())
 		end })
 		add({ module = TAB, func = "TransitionOut", before = function(mode)
 			groups().OnLeave(mode)
-			storage().OnLeave()
+			storage().OnLeave(mode)
 		end })
 	end,
 }

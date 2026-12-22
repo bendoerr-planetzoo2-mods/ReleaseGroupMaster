@@ -9,7 +9,7 @@ import { geneScore } from './score.js';
 // One more animal is worth more than any difference in gene scores: they add up to 250 at most, the
 // animals that storage holds
 export const ANIMAL = 1000;
-// The game's genes are 32-bit numbers, so a mean that is exactly on a limit can read just under it
+// The game's genes are 32-bit numbers, so one that is exactly on a limit can read just under it
 const SLACK = 1e-6;
 const MEANS = ['longevity', 'fertility', 'immunity'];
 
@@ -27,16 +27,16 @@ export function createProblem({ animals, types, pairs = () => 1, price = 0 }) {
     const gene = Object.fromEntries(MEANS.map(g => [g, animals.map(a => a.genes[g] ?? 0)]));
     const cost = price * ANIMAL;
 
+    // How far an animal is from a type's gene limits. The game shows a group's averages, but takes no
+    // animal that is under a limit itself
+    const under = (t, i) => MEANS.reduce((miss, g) => miss + (t[g] ? Math.max(0, t[g] - gene[g][i] - SLACK) : 0), 0);
+    const fits = (t, i) => under(t, i) === 0 && (animals[i].female ? t.females : t.males) > 0;
+
     // How far a group is from its type's limits. 0 when it meets them all
     function short(t, members) {
         const k = members.length;
         let miss = 0;
-        for (const g of MEANS) {
-            if (!t[g]) continue;
-            let sum = 0;
-            for (const i of members) sum += gene[g][i];
-            miss += Math.max(0, t[g] - sum / k - SLACK);
-        }
+        for (const i of members) miss += under(t, i);
         // An animal's diversity is the mean of its pairs with the others, and the group's the mean of
         // its animals'. That is the mean of all pairs. One animal alone always meets the limit
         if (t.diversity && k > 1) {
@@ -70,10 +70,10 @@ export function createProblem({ animals, types, pairs = () => 1, price = 0 }) {
     }
 
     const by = (a, b) => score[a] - score[b] || a - b;
-    const all = animals.map((_, i) => i);
+    const all = animals.map((_, i) => i).filter(i => types.some(t => fits(t, i)));
     return {
-        animals, types, n, score, gene, cost, pairs, short, worth, planWorth, wrong,
-        // each sex, the lowest gene scores first
+        animals, types, n, score, gene, cost, pairs, fits, short, worth, planWorth, wrong,
+        // each sex's animals that some type takes, the lowest gene scores first
         males: all.filter(i => !animals[i].female).sort(by),
         females: all.filter(i => animals[i].female).sort(by),
         byScore: by,

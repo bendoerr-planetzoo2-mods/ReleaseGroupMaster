@@ -97,7 +97,7 @@ local function failed(tJob, oMode, sWhy)
 	end
 	tJob.sWhy = sWhy
 	stage(tJob, "delete")
-	oMode:_ConfirmDeleteGroup()
+	game().DeletePending(oMode, tJob.sId)
 end
 
 local STAGES = {}
@@ -195,7 +195,7 @@ Groups.OnLeave = function(oMode)
 		return
 	end
 	if tJob.sId ~= nil and tJob.sStage ~= "finalize" and tJob.sStage ~= "delete" then
-		pcall(oMode._ConfirmDeleteGroup, oMode)
+		pcall(game().DeletePending, oMode, tJob.sId)
 	end
 	answer(tJob, false, "The Release Groups tab was closed")
 end

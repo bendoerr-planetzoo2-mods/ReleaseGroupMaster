@@ -44,7 +44,7 @@ export function createHeader(env) {
     };
 
     function build(filters) {
-        const white = Array.from(filters.querySelectorAll('.Button_root')).find(b => b.classList.contains('round40') && b.classList.contains('white'));
+        const white = Array.from(filters.querySelectorAll('.Button_root')).find(b => b.classList.contains('white'));
         if (!white) return null;
         const button = white.cloneNode(true);
         each(button, e => { for (const c of PASSING) e.classList.remove(c); });

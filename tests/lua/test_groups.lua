@@ -92,6 +92,7 @@ local mode = {
 	end,
 }
 api = {
+	world = { GetWorldAPIs = function() return { wildterritory = { GetSelectedHUBReleaseGroup = function() return G.sSelected end } } end },
 	time = { GetTotalTimeUnscaled = function() return G.nClock end },
 	ui2 = {
 		GetNoCreateDataStoreContext = function(a, b) return b and (a .. "/" .. b) or a end,
@@ -251,6 +252,14 @@ fnMake("k", "Oryx", 3, "a,b")
 run(3)
 Groups.OnLeave(mode)
 check(string.find(table.concat(G.tLog, ", "), "delete", 1, true) == nil, "one the server is finishing isn't deleted")
+
+-- The game deletes the group that is selected, so a finished one selected meanwhile must be safe
+open()
+fnMake("k", "Oryx", 2, "a,b,c")
+run(1.2)
+G.sSelected = "finished-group"
+run(12)
+check(string.find(table.concat(G.tLog, ", "), "delete finished-group", 1, true) == nil and string.find(table.concat(G.tLog, ", "), "delete G#172", 1, true) ~= nil, "only its own group is deleted: " .. table.concat(G.tLog, ", "))
 
 print(nPassed .. " passed, " .. nFailed .. " failed")
 os.exit(nFailed == 0 and 0 or 1)

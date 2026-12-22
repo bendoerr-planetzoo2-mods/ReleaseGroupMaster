@@ -12,8 +12,9 @@ export function diversityOf(a, b) {
     return n / PLACES;
 }
 
-const outOf = (a, locked) => (locked ? 'of a species not researched yet' : a.listed ? 'listed on the Market' : null);
-// A shoal counts animals of any sex, and has a limit nobody has explained yet: no group of it is proposed
+const KEEP = 4;                 // the storage tag's number
+const WARNINGS = { Injury: 'injured', Disease: 'sick', Pregnant: 'pregnant', OldAge: 'too old', Infertile: 'infertile', CashSeeded: 'adopted for cash', NoReleaseToWild: 'not for release' };
+// Shoals count fish of any sex and need a health: this release plans none of them
 const plannable = t => !t.any && !t.juveniles;
 
 // env: { engine, translate(text) }
@@ -56,7 +57,11 @@ export function createStorage(env) {
         },
         async read(id) {
             const t = await ask(`stock ${id}`, 'RGM_Stock', id);
-            const animals = listOf(t.animals).map(a => ({ id: a.id, name: a.name, female: a.female, stage: a.stage, genes: a.genes, exhibit: false, out: outOf(a, locked.has(id)) }));
+            const shoals = !listOf(t.types).some(plannable);
+            // Why an animal can't be planned, or null
+            const outOf = a => (a.listed ? 'listed on the Market' : locked.has(id) ? 'of a species not researched yet' : shoals ? 'in shoals, which aren\'t planned yet'
+                : a.tag === KEEP ? 'tagged Keep' : a.warning ? WARNINGS[a.warning] || 'refused by the game' : null);
+            const animals = listOf(t.animals).map(a => ({ id: a.id, name: a.name, female: a.female, stage: a.stage, genes: a.genes, exhibit: false, away: a.listed === true, out: outOf(a) }));
             const letters = listOf(t.animals).map(a => a.letters);
             const types = listOf(t.types).filter(plannable).map(k => ({ ...k, name: nameOf(k.name, String(k.name || '').replace('WildTerritory_SocialGroupType_', ''), env.translate) }));
             return { animals, types, pairs: (a, b) => diversityOf(letters[a], letters[b]) };
