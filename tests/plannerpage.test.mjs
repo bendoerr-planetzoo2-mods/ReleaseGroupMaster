@@ -92,6 +92,16 @@ test('the cart: a click in, a click out, its x, Add all, Clear', async () => {
     assert.deepEqual([p.cart().length, p.titles()[1]], [0, '0 groups']);
 });
 
+test('a picked group: its signs and limits are white themselves', async () => {
+    const p = await open({ Bear: { animals: animals('b', 4) } });
+    const white = i => [...p.card(i).all('BEAST_icon'), ...p.card(i).all('BEAST_faint')].map(e => e.classList.contains('RGM_lit'));
+    assert.equal(white(0).length, 7, 'the tick, 2 limits with a sign and a number, 2 animals');
+    p.card(0).fire('click');
+    assert.deepEqual([new Set(white(0)), new Set(white(1))], [new Set([true]), new Set([false])]);
+    p.card(0).fire('click');
+    assert.deepEqual(new Set(white(0)), new Set([false]));
+});
+
 test('no free slot: said on the species and on the group', async () => {
     const p = await open({ Bear: { animals: animals('b', 4) }, Lion: { animals: animals('l', 2) } }, { used: 99 });
     assert.equal(p.cards().length, 1);

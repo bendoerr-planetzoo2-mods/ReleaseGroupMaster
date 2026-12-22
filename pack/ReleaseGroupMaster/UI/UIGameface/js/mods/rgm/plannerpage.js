@@ -79,17 +79,22 @@ export function createPlannerPage(planner, env) {
     }
 
     // ----- the proposed groups
-    function member(a) {
+    // lit: takes the parts that turn white on a picked card. The game restyles only what a class is set
+    // on, not what is inside it
+    function member(a, lit) {
         const name = ui.textBox('RGM_memberName', ROOM.member);
         name.set(a.name);
-        const m = add(el('RGM_member'), ui.icon(SEX[a.female ? 'female' : 'male'], a.female ? 'RGM_female' : 'RGM_male'), name.root, el('RGM_memberScore BEAST_strong', a.shown == null ? '–' : String(a.shown)));
-        return m;
+        const sex = ui.icon(SEX[a.female ? 'female' : 'male'], a.female ? 'RGM_female' : 'RGM_male');
+        lit.push(sex);
+        return add(el('RGM_member'), sex, name.root, el('RGM_memberScore BEAST_strong', a.shown == null ? '–' : String(a.shown)));
     }
-    function limits(g) {
+    function limits(g, lit) {
         const box = el('RGM_limits');
         for (const [key, name, src] of LIMITS) {
             if (!g.type[key]) continue;
-            const l = add(el('RGM_limit'), ui.icon(src, 'RGM_limitIcon'), el('BEAST_strong', percent(g.means[key])), el('BEAST_faint RGM_limitMin', percent(g.type[key])));
+            const sign = ui.icon(src, 'RGM_limitIcon'), least = el('BEAST_faint RGM_limitMin', percent(g.type[key]));
+            lit.push(sign, least);
+            const l = add(el('RGM_limit'), sign, el('BEAST_strong', percent(g.means[key])), least);
             box.appendChild(ui.addTip(l, () => `${name} ${percent(g.means[key])}, at least ${percent(g.type[key])}`));
         }
         return box;
@@ -99,9 +104,10 @@ export function createPlannerPage(planner, env) {
         const type = ui.textBox('BEAST_strong RGM_typeName', ROOM.type, 'bold');
         type.set(g.type.name);
         const tick = ui.icon(TICK, 'RGM_tick');
+        const lit = [tick];
         const members = el('RGM_members');
-        for (const a of g.animals) members.appendChild(member(a));
-        add(root, add(el('RGM_cardTick'), tick), add(el('RGM_cardType'), type.root, limits(g)), members, ui.addTip(el('RGM_cardScore', String(g.score)), () => 'Average gene score'));
+        for (const a of g.animals) members.appendChild(member(a, lit));
+        add(root, add(el('RGM_cardTick'), tick), add(el('RGM_cardType'), type.root, limits(g, lit)), members, ui.addTip(el('RGM_cardScore', String(g.score)), () => 'Average gene score'));
         root.addEventListener('click', () => planner.toggle(g));
         // Why it can't be added, while it can't
         ui.addTip(root, () => (planner.inCart(g) ? null : planner.blocked(g)));
@@ -112,6 +118,7 @@ export function createPlannerPage(planner, env) {
                 ui.setClass(root, 'RGM_cardOn', on);
                 ui.setClass(root, 'RGM_cardOff', !on && !!planner.blocked(g));
                 ui.setClass(tick, 'RGM_ticked', on);
+                for (const e of lit) ui.setClass(e, 'RGM_lit', on);
             },
         };
     }

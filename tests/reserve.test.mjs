@@ -55,6 +55,15 @@ test('a new list: the picks and the rows stay, a group that left the storage goe
     assert.deepEqual(p.on(), [], 'and one click is one click');
 });
 
+test('a picked group\'s reward has a white sign', () => {
+    const p = open();
+    const white = () => p.rows().map(r => r.one('RGM_coin').classList.contains('RGM_lit'));
+    p.click(1);
+    assert.deepEqual(white(), [false, true]);
+    p.click(1);
+    assert.deepEqual(white(), [false, false]);
+});
+
 test('nothing to show says why', () => {
     const p = open({ groups: [] });
     assert.equal(p.body.one('RGM_empty').textContent, 'No finished release groups');
