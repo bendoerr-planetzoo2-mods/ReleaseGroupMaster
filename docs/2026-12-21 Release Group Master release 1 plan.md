@@ -137,6 +137,8 @@ It uses about eight of the owner's 30 finished groups.
 | f | The release dialog's animals carry their storage tag, so Keep can be read there | S1 3.2; seen only with no tag set |
 | g | The game's compare-mates screen reads a stored animal's genes and listing by its ID (`GetMarketAnimalGenes`, `GetMarketAnimalCompareMatesData`). Zoo Breeding Master uses both in a zoo (its S39) | Proven in a zoo; not tried in the hub |
 | h | The slots are in the screen's data: `groupsInStorage` and `storageCapacity` | Offline (`AnimalMarketReleaseGroups.js`) |
+| i | The game sends a message for each step of a group: `PendingGroupCreated`, `PendingGroupUpdated`, `PendingGroupCommitted`, `CommittedGroupCreated`, `PendingGroupDeleted`, with its ID | Offline (the game's own objectives use three of them; all five names are in the game's program) |
+| j | `GetAnimalsThatCanBeReleasedForSpecies` gives a species' animals that may be released, by ID, with name, sex and age. No group is needed for it | Offline (`editors.wildterritory.releasegroupstoragemode.lua` 402); tried in S4 |
 
 6.3. **Not proven yet, and where it is checked:**
 
@@ -176,7 +178,13 @@ It uses about eight of the owner's 30 finished groups.
 
 ## 9. Deviations
 
-None yet.
+| # | Step | What | Why |
+|---|---|---|---|
+| 9.1 | R2, P4 | The pages are built before their pictures were agreed. The pictures are drawn from the real page code | The owner asked for building without stops. Both pages are still open to change |
+| 9.2 | P1, P2 | Pair matching is in P1 | The bound counts the most breeding pairs with it |
+| 9.3 | P4, P5 | The Planner's page and the Form engine come before S4 and P3. The storage reader is a plug: `planner.js` says what it has to give | They rest on calls S1 and S2 proved. What is left for after S4 is the reader, the header button and the page's registration |
+| 9.4 | P5 | Form waits for the game's own messages, not for changes on the screen | 6.2 i. To be seen in the hub in S4 |
+| 9.5 | P4 | With fewer slots than groups, all species share the slots, and one species shows its own best plan. An animal that is in the cart by one plan can't go in by the other | With 10 slots shared, small groups would vanish from their own species' page |
 
 ## 10. Sources
 

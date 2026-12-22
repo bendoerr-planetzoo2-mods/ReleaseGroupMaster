@@ -3,7 +3,7 @@
    inside a shorthand, and draws no "…" (ui.js cuts texts). */
 
 /* a width or height includes its padding and edge */
-.RGM_main, .RGM_left, .RGM_view, .RGM_head, .RGM_row, .RGM_tip, .RGM_head > .BEAST_cell, .RGM_row > .BEAST_cell {
+.RGM_main, .RGM_left, .RGM_view, .RGM_head, .RGM_row, .RGM_tip, .RGM_side, .RGM_spPill, .RGM_card, .RGM_cartRow, .RGM_head > .BEAST_cell, .RGM_row > .BEAST_cell {
   box-sizing: border-box;
 }
 
@@ -234,6 +234,284 @@
 }
 .RGM_tip.RGM_tipOn {
   display: flex;
+}
+
+/* ----- the Group Planner: the species (the game's Zoopedia list row, AnimalListButton.css) */
+.RGM_side {
+  flex-shrink: 0;
+  width: 15rem;
+  margin-right: 0.5555555556rem;
+  padding: 0.2777777778rem;
+}
+.RGM_sp {
+  display: flex;
+  position: relative;
+  flex-shrink: 0;
+  height: 3.5555555556rem;
+  margin-top: 0.3888888889rem;
+  cursor: pointer;
+}
+.RGM_spPill {
+  position: absolute;
+  left: 0.5555555556rem;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 5.5rem;
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+  background-color: var(--white);
+}
+.RGM_sp:hover .RGM_spPill {
+  border-top-color: var(--pink);
+  border-right-color: var(--pink);
+  border-bottom-color: var(--pink);
+  border-left-color: var(--pink);
+}
+.RGM_spOn .RGM_spPill {
+  background-color: var(--pink);
+}
+.RGM_spPicture {
+  position: absolute;
+  left: 0;
+  bottom: 0.3888888889rem;
+  width: 3.5555555556rem;
+  height: 3.5555555556rem;
+  pointer-events: none;
+}
+.RGM_spSticker {
+  position: absolute;
+  left: 0.7777777778rem;
+  right: 0;
+  top: 0.7777777778rem;
+  bottom: 0;
+  border-radius: 100%;
+  background-color: var(--white);
+}
+.RGM_spShape, .RGM_spArt, .RGM_spAll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.RGM_spShape {
+  background-image: url(/img/shapes/shapes_StickerInner.svg);
+  filter: var(--land-filter);
+}
+.RGM_spAll {
+  left: 1.3888888889rem;
+  right: auto;
+  top: 1.3888888889rem;
+  bottom: auto;
+  width: 1.5555555556rem;
+  height: 1.5555555556rem;
+  filter: var(--white-filter);
+}
+.RGM_spInner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  position: absolute;
+  left: 3.8888888889rem;
+  right: 0.7777777778rem;
+  top: 0;
+  bottom: 0;
+}
+.RGM_spWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+.RGM_spName {
+  font-weight: bold;
+  white-space: nowrap;
+}
+.RGM_spLine {
+  white-space: nowrap;
+  color: rgba(var(--brown-triplet), 0.72);
+}
+.RGM_spCount {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: 0.2777777778rem;
+  font-weight: bold;
+}
+.RGM_spOn .RGM_spName, .RGM_spOn .RGM_spLine, .RGM_spOn .RGM_spCount {
+  color: var(--white);
+}
+
+/* ----- the proposed groups */
+.RGM_section {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0.5555555556rem 0.5555555556rem 0.2777777778rem;
+}
+.RGM_sectionCount {
+  margin-left: 0.5555555556rem;
+}
+.RGM_card {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 3.2222222222rem;
+  margin-bottom: 0.2777777778rem;
+  padding: 0.2777777778rem 0.5555555556rem 0.2777777778rem 0;
+  border-radius: 0.5555555556rem;
+  border-style: solid;
+  border-width: 0.1111111111rem 0.1111111111rem 0.2222222222rem 0.1111111111rem;
+  border-top-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-right-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-bottom-color: rgba(var(--outlineLight-triplet), 0.9);
+  border-left-color: rgba(var(--outlineLight-triplet), 0.9);
+  background-color: var(--white);
+  cursor: pointer;
+}
+.RGM_card:hover {
+  border-top-color: var(--pink);
+  border-right-color: var(--pink);
+  border-bottom-color: var(--pink);
+  border-left-color: var(--pink);
+}
+.RGM_cardOn {
+  background-color: var(--pink);
+  color: var(--white);
+}
+.RGM_cardOn .BEAST_icon {
+  filter: var(--white-filter);
+}
+.RGM_cardOn .BEAST_faint {
+  color: rgba(var(--white-triplet), 0.8);
+}
+.RGM_cardOff {
+  opacity: 0.5;
+  cursor: default;
+}
+.RGM_cardTick {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 2rem;
+}
+.RGM_cardType {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 17.5rem;
+}
+.RGM_typeName {
+  white-space: nowrap;
+}
+.RGM_cardScore {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  width: 2.2222222222rem;
+  font-size: 1.1111111111em;
+  font-weight: bold;
+}
+.RGM_limits, .RGM_limit, .RGM_member {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.RGM_limits {
+  flex-wrap: wrap;
+}
+.RGM_limit {
+  margin-right: 0.4444444444rem;
+}
+.RGM_limitIcon {
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  margin-right: 0.1666666667rem;
+}
+.RGM_limitMin {
+  margin-left: 0.1666666667rem;
+  font-size: 0.8888888889em;
+}
+.RGM_members {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.RGM_member {
+  width: 10rem;
+  height: 1.4444444444rem;
+}
+.RGM_member > .BEAST_icon {
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  margin-right: 0.2777777778rem;
+}
+.RGM_male {
+  filter: var(--maleGroup-filter);
+}
+.RGM_female {
+  filter: var(--femaleGroup-filter);
+}
+.RGM_memberName {
+  flex: 1;
+  white-space: nowrap;
+}
+.RGM_memberScore {
+  display: flex;
+  justify-content: flex-end;
+  width: 1.8rem;
+  margin-right: 0.5555555556rem;
+}
+
+/* ----- the cart */
+.RGM_cart {
+  width: 21rem;
+}
+.RGM_cartPane {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0.5555555556rem;
+}
+.RGM_fillNew {
+  border-radius: 0;
+  background-color: var(--pink);
+}
+.RGM_cartRow {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2.8888888889rem;
+  margin-bottom: 0.1666666667rem;
+  padding: 0 0.5555555556rem;
+  border-radius: 0.2777777778rem;
+  background-color: var(--white);
+}
+.RGM_cartWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.RGM_remove {
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  opacity: 0.5;
+  cursor: pointer;
+}
+.RGM_remove:hover {
+  opacity: 1;
 }
 
 /* last, so it wins over a part's own display */

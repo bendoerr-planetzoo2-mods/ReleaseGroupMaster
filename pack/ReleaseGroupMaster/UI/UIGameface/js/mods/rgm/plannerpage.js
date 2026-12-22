@@ -1,0 +1,209 @@
+// The Group Planner page: the species on the left, the release groups proposed in the middle, the cart on
+// the right. planner.js does the work. No game imports, so Node tests it.
+import { counted, createUi, number, RECHECK_MS } from './ui.js';
+
+const LIMITS = [
+    ['longevity', 'Longevity', 'img/icons/IconLongevity.svg'],
+    ['fertility', 'Fertility', 'img/icons/IconFertility.svg'],
+    ['immunity', 'Immunity', 'img/icons/IconImmunity.svg'],
+    ['diversity', 'Genetic Diversity', 'img/icons/Icon_GeneticDiversity.svg'],
+];
+const TICK = 'img/icons/Icon_Tick.svg', CLOSE = 'img/icons/Icon_Close.svg';
+const SEX = { male: 'img/icons/IconMale.svg', female: 'img/icons/IconFemale.svg' };
+// The room for the texts: rgm.css's widths, less their padding
+export const ROOM = { species: 7.6, type: 17, member: 6.4, line: 16.7 };
+export const percent = v => `${Math.round(v * 100)}%`;
+const LINES = { waiting: () => 'Waiting', reading: () => 'Reading', planning: () => 'Planning', failed: () => 'Not read',
+    ready: s => (s.shown ? counted(s.shown, 'group') : s.own.length ? 'No free slot' : 'No group') };
+
+// env: { document, body, setTimeout }; planner: planner.js's
+export function createPlannerPage(planner, env) {
+    const ui = createUi(env);
+    const { el, add } = ui;
+    let chosen = null;          // a species, or null: all of them
+    let cards = [];             // the proposed groups on the page: { group, paint() }
+
+    // ----- the page, built once
+    const main = el('RGM_main');
+    const speciesWell = ui.scroller('RGM_well');
+    const title = el('RGM_title');
+    const every = ui.button('BEAST_secondary RGM_small', () => planner.addAll(planner.proposed(chosen)));
+    const groupsWell = ui.scroller('RGM_well');
+    const foot = el('RGM_foot BEAST_soft');
+    const slotsText = el('BEAST_strong');
+    const slotsFill = el('RGM_fill'), slotsNew = el('RGM_fill RGM_fillNew');
+    const cartTitle = el('RGM_title');
+    const clear = ui.button('BEAST_secondary RGM_small', () => planner.clear());
+    const cartWell = ui.scroller('RGM_well');
+    const total = el('BEAST_strong');
+    const form = ui.button('RGM_go', () => planner.make());
+    const stop = ui.button('BEAST_secondary RGM_go', () => planner.stop());
+    every.set({ label: 'Add all' });
+    clear.set({ label: 'Clear' });
+    add(main,
+        add(el('RGM_side BEAST_pane'), speciesWell.root),
+        add(el('RGM_left BEAST_pane'), add(el('RGM_top'), title, every.root), groupsWell.root, foot),
+        add(el('RGM_right RGM_cart'),
+            add(el('BEAST_pane'), add(el('RGM_fact'), el('BEAST_soft', 'Release group slots'), slotsText), add(el('RGM_track'), slotsFill, slotsNew)),
+            add(el('BEAST_pane RGM_cartPane'), add(el('RGM_top'), cartTitle, clear.root), cartWell.root, add(el('RGM_fact'), el('BEAST_soft', 'Animals'), total), form.root, stop.root)));
+    env.body.appendChild(main);
+
+    // ----- the species
+    function speciesRow(s, name, line, count, pick) {
+        const on = s ? chosen === s.id : chosen == null;
+        const row = el(`RGM_sp${on ? ' RGM_spOn' : ''}`);
+        const art = el(s ? 'RGM_spArt' : 'RGM_spAll');
+        art.style.backgroundImage = `url(/${s ? s.picture : 'img/icons/IconAnimals.svg'})`;
+        const title2 = ui.textBox('RGM_spName', ROOM.species, 'bold'), under = ui.textBox('RGM_spLine', ROOM.species);
+        title2.set(name);
+        under.set(line);
+        add(row, el('RGM_spPill'), add(el('RGM_spPicture'), add(el('RGM_spSticker'), el('RGM_spShape')), art),
+            add(el('RGM_spInner'), add(el('RGM_spWords'), title2.root, under.root), el('RGM_spCount', count == null ? '' : number(count))));
+        row.addEventListener('click', pick);
+        return row;
+    }
+    function drawSpecies() {
+        ui.clear(speciesWell.content);
+        const list = planner.species();
+        const pick = id => () => {
+            chosen = id;
+            if (id) planner.look(id);
+            draw();
+        };
+        for (const s of list) s.shown = planner.ofAll(s).length;
+        const busy = list.filter(s => s.status !== 'ready' && s.status !== 'failed').length;
+        const n = list.reduce((a, s) => a + s.shown, 0);
+        speciesWell.content.appendChild(speciesRow(null, 'All species', busy ? `${number(list.length - busy)} of ${number(list.length)} planned` : counted(n, 'group'), list.reduce((a, s) => a + (s.animals || 0), 0), pick(null)));
+        for (const s of list) speciesWell.content.appendChild(speciesRow(s, s.name, LINES[s.status](s), s.animals, pick(s.id)));
+        speciesWell.update();
+    }
+
+    // ----- the proposed groups
+    function member(a) {
+        const name = ui.textBox('RGM_memberName', ROOM.member);
+        name.set(a.name);
+        const m = add(el('RGM_member'), ui.icon(SEX[a.female ? 'female' : 'male'], a.female ? 'RGM_female' : 'RGM_male'), name.root, el('RGM_memberScore BEAST_strong', a.shown == null ? '–' : String(a.shown)));
+        return m;
+    }
+    function limits(g) {
+        const box = el('RGM_limits');
+        for (const [key, name, src] of LIMITS) {
+            if (!g.type[key]) continue;
+            const l = add(el('RGM_limit'), ui.icon(src, 'RGM_limitIcon'), el('BEAST_strong', percent(g.means[key])), el('BEAST_faint RGM_limitMin', percent(g.type[key])));
+            box.appendChild(ui.addTip(l, () => `${name} ${percent(g.means[key])}, at least ${percent(g.type[key])}`));
+        }
+        return box;
+    }
+    function card(g) {
+        const root = el('RGM_card');
+        const type = ui.textBox('BEAST_strong RGM_typeName', ROOM.type, 'bold');
+        type.set(g.type.name);
+        const tick = ui.icon(TICK, 'RGM_tick');
+        const members = el('RGM_members');
+        for (const a of g.animals) members.appendChild(member(a));
+        add(root, add(el('RGM_cardTick'), tick), add(el('RGM_cardType'), type.root, limits(g)), members, ui.addTip(el('RGM_cardScore', String(g.score)), () => 'Average gene score'));
+        root.addEventListener('click', () => planner.toggle(g));
+        // Why it can't be added, while it can't
+        ui.addTip(root, () => (planner.inCart(g) ? null : planner.blocked(g)));
+        return {
+            group: g, root,
+            paint() {
+                const on = planner.inCart(g);
+                ui.setClass(root, 'RGM_cardOn', on);
+                ui.setClass(root, 'RGM_cardOff', !on && !!planner.blocked(g));
+                ui.setClass(tick, 'RGM_ticked', on);
+            },
+        };
+    }
+    // Why animals stay in storage, for one species
+    function left(s) {
+        const parts = [...s.out].map(([reason, n]) => `${number(n)} ${reason}`);
+        if (s.spare) parts.push(`${number(s.spare)} ${s.spare === 1 ? 'fits' : 'fit'} no group`);
+        return parts.length ? `Left out: ${parts.join(' · ')}` : '';
+    }
+    function drawGroups() {
+        ui.clear(groupsWell.content);
+        cards = [];
+        const state = planner.state();
+        const list = planner.species().filter(s => !chosen || s.id === chosen);
+        for (const s of list) {
+            const groups = chosen ? planner.proposed(s.id) : planner.ofAll(s);
+            if (!chosen && !groups.length) continue;
+            const animals = groups.reduce((n, g) => n + g.animals.length, 0);
+            if (!chosen) groupsWell.content.appendChild(add(el('RGM_section'), el('BEAST_title', s.name), el('BEAST_soft RGM_sectionCount', `${counted(groups.length, 'group')} · ${counted(animals, 'animal')}`)));
+            for (const g of groups) {
+                const c = card(g);
+                cards.push(c);
+                groupsWell.content.appendChild(c.root);
+            }
+        }
+        const one = chosen ? list[0] : null;
+        if (!cards.length) {
+            const busy = state.status === 'loading' || list.some(s => s.status !== 'ready' && s.status !== 'failed');
+            const words = state.status === 'failed' ? state.why : one && one.status === 'failed' ? one.why : busy ? 'Planning' : 'No release group can be made';
+            groupsWell.content.appendChild(el('RGM_empty BEAST_soft', words));
+        }
+        const n = cards.reduce((a, c) => a + c.group.animals.length, 0);
+        ui.setText(title, cards.length ? `${counted(cards.length, 'Release Group')} · ${counted(n, 'animal')}` : one ? one.name : 'Release Groups');
+        ui.setText(foot, one && one.status === 'ready' ? left(one) : '');
+        groupsWell.update();
+    }
+
+    // ----- the cart
+    function cartRow(g, state, words, onRemove) {
+        const species = planner.species().find(s => s.id === g.species);
+        const name = ui.textBox('BEAST_strong', ROOM.line, 'bold'), under = ui.textBox(state === 'failed' ? 'BEAST_bad' : state === 'made' ? 'BEAST_good' : 'BEAST_soft', ROOM.line);
+        name.set(species ? species.name : g.species);
+        under.set(words || `${g.type.name} · ${counted(g.animals.length, 'animal')}`);
+        const row = add(el('RGM_cartRow'), add(el('RGM_cartWords'), name.root, under.root));
+        if (onRemove) {
+            const x = ui.icon(CLOSE, 'RGM_remove');
+            x.addEventListener('click', onRemove);
+            row.appendChild(x);
+        }
+        return row;
+    }
+    function drawCart() {
+        const cart = planner.cart(), making = planner.making(), slots = planner.slots(), results = planner.results();
+        ui.clear(cartWell.content);
+        for (const r of results) cartWell.content.appendChild(cartRow(r.group, r.ok ? 'made' : 'failed', r.ok ? `${r.group.type.name} · Formed` : r.why));
+        for (const g of cart) cartWell.content.appendChild(cartRow(g, '', making && making.group === g ? 'Forming' : null, making ? null : () => planner.toggle(g)));
+        cartWell.update();
+        ui.setText(slotsText, `${number(slots.used + (making ? 0 : cart.length))} / ${number(slots.total)}`);
+        const share = n => `${slots.total ? (100 * n) / slots.total : 0}%`;
+        slotsFill.style.width = share(slots.used);
+        slotsNew.style.width = share(cart.length);
+        ui.setText(cartTitle, making ? `Forming ${number(Math.min(making.done + 1, making.total))} of ${number(making.total)}` : counted(cart.length, 'group'));
+        clear.set({ label: 'Clear', disabled: !!making || !cart.length });
+        ui.setText(total, number(cart.reduce((n, g) => n + g.animals.length, 0)));
+        form.set({ label: cart.length ? `Form ${counted(cart.length, 'group')}` : 'Form', disabled: !!making || !cart.length });
+        ui.setClass(form.root, 'RGM_off', !!making);
+        ui.setClass(stop.root, 'RGM_off', !making);
+        stop.set({ label: making && making.stopping ? 'Stopping' : 'Stop', disabled: !making || making.stopping });
+        const open = planner.proposed(chosen).filter(g => !planner.inCart(g));
+        every.set({ label: 'Add all', disabled: !open.some(g => !planner.blocked(g)) });
+        for (const c of cards) c.paint();
+    }
+
+    function draw() {
+        if (chosen && !planner.species().some(s => s.id === chosen)) chosen = null;
+        drawSpecies();
+        drawGroups();
+        drawCart();
+    }
+
+    return {
+        // what: planner.js's changed()
+        changed: what => (what === 'cart' ? drawCart() : draw()),
+        show() {
+            draw();
+            // The player's Font Size can have changed, and a page just shown isn't laid out yet
+            for (const ms of RECHECK_MS) env.setTimeout(() => ui.measure(main), ms);
+            planner.open();
+        },
+        hide() {
+            ui.hideTip();
+            planner.close();
+        },
+    };
+}
