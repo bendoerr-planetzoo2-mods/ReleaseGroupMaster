@@ -102,9 +102,10 @@ local function askRewards()
 	return bOk
 end
 
+-- A group this reserve doesn't take has none
 local function rewardsKnown()
-	for sId in pairs(wild():GetReleaseGroupUIData()) do
-		if creditsOf(sId) == nil then
+	for sId, g in pairs(wild():GetReleaseGroupUIData()) do
+		if g.bCanBeReleased == true and creditsOf(sId) == nil then
 			return false
 		end
 	end

@@ -262,6 +262,11 @@ is(got("RGM_Groups"), "list of 3", "a slow game gets its time")
 run(10)
 check(got("RGM_Groups") == "list of 3, list of 3" and tSent[2][2].groups[1].credits == 9 and tSent[2][2].groups[2].credits == nil, "the rewards there are, if some never come")
 is(calls(), "reserve zoo-1, work out", "no second try for those")
+open({ tCredits = { a = 0 }, tWorth = { a = 9 } })
+G.tGroups.b.bCanBeReleased, G.tGroups.c.bCanBeReleased = false, false
+tOn.RGM_List(1)
+run(2)
+is(got("RGM_Groups"), "list of 3, list of 3", "groups the reserve doesn't take have no reward to wait for")
 local fnWork = wild.UpdateAvailableReleaseGroups
 wild.UpdateAvailableReleaseGroups = nil
 open()
