@@ -28,6 +28,7 @@ export function fewer(plans, weigh) {
 export function share(species, slots) {
     let best = Array.from({ length: slots + 1 }, () => ({ worth: 0, take: [] }));
     for (const plans of species) {
+        // In here `best` is still the species before: one species can't fill the same slots twice
         best = best.map((_, n) => {
             let top = null;
             for (let k = 0; k < plans.length && k <= n; k++) {
