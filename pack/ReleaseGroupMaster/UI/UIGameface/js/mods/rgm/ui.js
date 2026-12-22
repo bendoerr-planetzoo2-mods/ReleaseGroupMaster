@@ -18,6 +18,10 @@ export const counted = (n, one) => `${number(n)} ${one}${n === 1 ? '' : 's'}`;
 // The game's colors for a gene: under a third is bad, from two thirds good
 export const levelOf = v => (v < 0.33 ? 'BEAST_bad' : v >= 0.66 ? 'BEAST_good' : 'BEAST_warn');
 
+// The wildlife reserves that suit a species: their names, and a tooltip. names: a list, or null (not known)
+export const reservesText = names => (!names ? { text: '', tip: null } : names.length ? { text: names.join(' · '), tip: 'Suitable Wildlife Reserves' }
+    : { text: 'No Wildlife Reserve', tip: 'Conservation Projects or Quick Release only' });
+
 // The scrollbar's thumb, as shares of its track
 export function thumbOf(view, total, top) {
     if (!(view > 0) || !(total > view + 1)) return { show: false, size: 1, at: 0 };
@@ -106,16 +110,17 @@ export function createUi(env) {
         target.addEventListener('mousedown', hideTip);
         return target;
     }
-    // A text cut to its room. set(text) writes it; the whole text is the tooltip while it is cut
+    // A text cut to its room. set(text, tip) writes it; while it is cut the whole text is the tooltip, else tip
     function textBox(cls, rem, weight = 'regular') {
         const root = el(cls);
-        let full = '';
-        const set = text => {
+        let full = '', other = null;
+        const set = (text, tip2 = null) => {
             full = text == null ? '' : String(text);
+            other = tip2;
             setText(root, fit(full, rem, weight));
         };
-        addTip(root, () => (root.textContent !== full ? full : null));
-        return { root, set, again: () => set(full) };
+        addTip(root, () => (root.textContent !== full ? full : other));
+        return { root, set, again: () => set(full, other) };
     }
 
     // set({ label, disabled }) changes it in place: a button drawn anew between its press and its

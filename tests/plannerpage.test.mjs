@@ -11,11 +11,11 @@ const animals = (prefix, n, o = () => ({})) => Array.from({ length: n }, (_, i) 
     genes: { vitality: 0.5, longevity: 0.5, fertility: 0.5, immunity: 0.5 }, out: null, ...o(i) }));
 const pair = [{ ...type('pair', 1, 1, 0.2, 0, 0, 0.3), name: 'Mating Pair' }];
 
-async function open(data, { used = 0, make = async () => ({ ok: true }) } = {}) {
+async function open(data, { used = 0, reserves = {}, make = async () => ({ ok: true }) } = {}) {
     const document = fakeDocument(), body = document.body;
     let page, t = 0;
     const source = {
-        species: async () => ({ species: Object.keys(data).map(id => ({ id, name: id, picture: `img/${id}.png` })), slots: { used, total: 100 } }),
+        species: async () => ({ species: Object.keys(data).map(id => ({ id, name: id, picture: `img/${id}.png`, reserves: reserves[id] })), slots: { used, total: 100 } }),
         read: async id => { if (data[id] instanceof Error) throw data[id]; return { types: pair, pairs: () => 0.5, ...data[id] }; },
         make,
     };
@@ -51,6 +51,15 @@ test('all species: each with its groups, and what each group is', async () => {
     assert.deepEqual(p.body.all('RGM_section').map(e => e.text()), ['Bear 2 groups · 4 animals', 'Lion 1 group · 2 animals']);
     assert.equal(p.top(), 'All species 3 groups · 6 animals');
     assert.equal(p.tip(p.body.one('RGM_limit')), 'Longevity 50%, at least 20%');
+});
+
+test('the wildlife reserves that suit a species stand on its heading', async () => {
+    const p = await open({ Bear: { animals: animals('b', 2) }, Lion: { animals: animals('l', 2) }, Newt: { animals: animals('n', 2) } }, { reserves: { Bear: ['Sweden Reserve', 'Poland Reserve'], Newt: [] } });
+    assert.deepEqual(p.body.all('RGM_section').map(e => e.text()), ['Bear 1 group · 2 animals Sweden Reserve · Poland Reserve', 'Lion 1 group · 2 animals', 'Newt 1 group · 2 animals No Wildlife Reserve']);
+    assert.equal(p.top(), 'All species 3 groups · 6 animals');
+    p.pick('Bear');
+    assert.equal(p.top(), 'Bear 1 group · 2 animals Sweden Reserve · Poland Reserve');
+    assert.equal(p.tip(p.body.one('RGM_top').children.at(-1)), 'Suitable Wildlife Reserves');
 });
 
 test('one species: its own groups, and why animals are left out', async () => {

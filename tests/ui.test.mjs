@@ -73,6 +73,7 @@ test('a text is cut to its room, at a word when that leaves enough', () => {
     assert.ok(cut.endsWith('…') && textEm(cut, 'regular') <= 12, cut);
     assert.equal(fitTextEm('Pneumonoultramicroscopic', 5).at(-1), '…');
     assert.equal(fitTextEm('', 1), '');
+    for (let em = 5; em < 14; em += 0.1) assert.doesNotMatch(fitTextEm('Sweden Reserve · Poland Reserve', em, 'regular'), /[ ·]…$/, 'no sign left before the cut');
 });
 
 test('the scrollbar\'s thumb', () => {

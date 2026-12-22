@@ -2,6 +2,7 @@
 // toolbar, which shows only in a wildlife reserve. BEAST calls start(mod) once. install takes all it
 // needs, so Node tests it.
 import { createReserve } from './reserve.js';
+import { listOf } from './ui.js';
 
 const NAME = 'ReleaseGroupMaster';
 const ICON = 'img/icons/IconReleaseToWild.svg';
@@ -12,6 +13,9 @@ export function nameOf(text, id, translate) {
     const t = text ? translate(text) : '';
     return t && t !== text && !/^!.*!$/.test(t) ? t : String(id || '').replace(/[[\]]/g, '').replace(/_/g, ' ').trim();
 }
+
+// The reserves Lua lists (Game.Reserves), as the player reads them, or null: not known
+export const reserveNames = (list, translate) => (list ? listOf(list).map(t => nameOf(t, String(t).replace('FrontEndMenu_ScenarioName_', ''), translate)) : null);
 
 // env: { engine, document, page (BEAST's), cutscene(), addButton(spec) -> remove, onReserve(fn) (calls
 //        fn(true) in a reserve, now and on each change), translate(text), setTimeout }
@@ -25,6 +29,7 @@ export function install(env) {
         names: {
             species: g => nameOf(g.speciesName, g.species, env.translate),
             type: g => nameOf(g.type, String(g.type || '').replace('WildTerritory_SocialGroupType_', ''), env.translate),
+            reserves: g => reserveNames(g.reserves, env.translate),
         },
         setTimeout: env.setTimeout,
     });

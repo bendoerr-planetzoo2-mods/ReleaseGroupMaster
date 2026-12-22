@@ -12,11 +12,11 @@ function open({ groups = [group('a'), group('b', { animals: 3, credits: 50 }), g
     const asked = [];
     let hidden = 0;
     const page = createReserve({ document, body: document.body, ask: (...a) => asked.push(a), hide: () => { hidden += 1; }, cutscene: () => cutscene,
-        names: { species: g => g.species, type: g => g.type }, setTimeout: fn => fn() });
+        names: { species: g => g.species, type: g => g.type, reserves: g => g.reserves || null }, setTimeout: fn => fn() });
     page.show();
     if (groups) page.onGroups({ groups });
     const body = document.body;
-    const rows = () => body.all('RGM_row');
+    const rows = () => body.all('RGM_row').filter(r => !r.classList.contains('RGM_other'));
     const button = text => body.all('BEAST_button').find(b => b.textContent.startsWith(text));
     return {
         page, body, asked, rows, button, hidden: () => hidden,
@@ -24,8 +24,9 @@ function open({ groups = [group('a'), group('b', { animals: 3, credits: 50 }), g
         click: i => rows()[i].fire('click'),
         on: () => rows().map((r, i) => (r.classList.contains('BEAST_on') ? i : null)).filter(i => i != null),
         all: () => body.one('RGM_headLine').one('RGM_tick').fire('click'),
-        ticks: () => body.all('RGM_tickFill').map(e => e.classList.contains('RGM_ticked')),
+        ticks: () => [body.one('RGM_headLine'), ...body.all('RGM_rowLine').filter(l => !l.one('RGM_other'))].flatMap(l => l.all('RGM_tickFill')).map(e => e.classList.contains('RGM_ticked')),
         facts: () => Object.fromEntries(body.all('RGM_fact').map(f => [f.children[0].textContent, f.one('BEAST_strong').textContent])),
+        others: () => [...body.all('RGM_group'), ...body.all('RGM_other')].map(e => e.text()),
         count: () => body.one('RGM_top').text(),
         run: () => (body.one('RGM_run').classList.contains('RGM_off') ? null : body.one('RGM_run').children[0].textContent),
         off: text => button(text).classList.contains('BEAST_disabled'),
@@ -39,11 +40,9 @@ test('opening asks for the list, and shows the groups this reserve takes', () =>
     p.page.onGroups({ groups: [group('a'), group('b', { species: 'Bear', credits: undefined }), group('c', { ok: false })] });
     assert.deepEqual([p.row(0), p.row(1)], ['Bear [Mixed] 6 –', 'Oryx [Mixed] 6 100'], 'by species; no reward known is a dash');
     assert.equal(p.count(), 'Release Groups 2 groups');
-    assert.equal(p.body.one('RGM_foot').textContent, '1 group needs another reserve');
-    const off = () => p.body.one('RGM_foot').classList.contains('RGM_off');
-    assert.equal(off(), false);
+    assert.deepEqual(p.others(), ['1 group this reserve doesn\'t take', 'Oryx [Mixed] 6']);
     p.page.onGroups({ groups: [group('a')] });
-    assert.ok(off(), 'no empty line');
+    assert.deepEqual(p.others(), []);
 });
 
 test('one species: by type, then the highest reward', () => {
@@ -78,9 +77,24 @@ test('nothing to show says why', () => {
     assert.equal(p.body.one('RGM_empty').textContent, 'No finished release groups', 'Lua\'s empty table can be an object');
     p.page.onGroups({ groups: [group('a', { ok: false }), group('b', { ok: false })] });
     assert.equal(p.body.one('RGM_empty').textContent, 'This reserve takes none of your release groups');
-    assert.equal(p.body.one('RGM_foot').textContent, '2 groups need another reserve');
+    assert.equal(p.others()[0], '2 groups this reserve doesn\'t take');
     p.page.onGroups({ why: 'The game has changed' });
     assert.equal(p.body.one('RGM_empty').textContent, 'The game has changed');
+});
+
+test('the wildlife reserves that suit a group, taken here or not', () => {
+    const p = open({ groups: [group('a', { reserves: ['Rift', 'Tanzania'] }), group('b', { species: 'Bear' }), group('c', { ok: false, species: 'Penguin', reserves: [] }), group('d', { ok: false, species: 'Deer', reserves: ['Highlands'] })] });
+    assert.deepEqual([p.row(0), p.row(1)], ['Bear [Mixed] 6 100', 'Oryx [Mixed] 6 100 Rift · Tanzania']);
+    assert.deepEqual(p.others(), ['2 groups this reserve doesn\'t take', 'Deer [Mixed] 6 Highlands', 'Penguin [Mixed] 6 No Wildlife Reserve'], 'by species');
+    const tip = e => { e.fire('mouseenter'); return p.body.one('RGM_tip').textContent; };
+    assert.equal(tip(p.rows()[1].one('RGM_cReserves').children[0]), 'Suitable Wildlife Reserves');
+    assert.equal(tip(p.body.all('RGM_other')[1].one('RGM_cReserves').children[0]), 'Conservation Projects or Quick Release only');
+    p.body.all('RGM_other')[0].fire('click');
+    p.all();
+    assert.deepEqual([p.on(), p.facts()['Release Groups']], [[0, 1], '2'], 'the others can\'t be picked');
+    // Lua leaves them out just after a release
+    p.page.onGroups({ groups: [group('a'), group('d', { ok: false, species: 'Deer' })] });
+    assert.deepEqual([p.row(0), p.others()[1]], ['Oryx [Mixed] 6 100 Rift · Tanzania', 'Deer [Mixed] 6 Highlands']);
 });
 
 test('a list that fails leaves the groups on show', () => {
@@ -177,12 +191,16 @@ test('a group this reserve no longer takes stays in sight with its reason', () =
     const p = open({ groups: [group('a')] });
     p.click(0);
     p.button('Release').fire('click');
-    p.page.onGroup({ id: 'a', state: 'failed', why: "This reserve doesn't take it" });
+    p.page.onGroup({ id: 'a', state: 'failed', why: "Not for this reserve" });
     p.page.onDone({ released: 0, credits: 0 });
     p.page.onGroups({ groups: [group('a', { ok: false })] });
-    assert.equal(p.row(0), "Oryx [Mixed] 6 100 This reserve doesn't take it");
+    assert.equal(p.row(0), "Oryx [Mixed] 6 100 Not for this reserve");
+    assert.deepEqual(p.others(), [], 'and only once');
     p.click(0);
     assert.deepEqual(p.on(), []);
+    p.page.show();
+    p.page.onGroups({ groups: [group('a', { ok: false })] });
+    assert.deepEqual([p.rows().length, p.others().length], [0, 2], 'then below, once the results have gone');
 });
 
 test('Stop asks once; the run\'s end says why it ended', () => {

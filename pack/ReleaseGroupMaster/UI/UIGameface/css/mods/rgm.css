@@ -43,6 +43,9 @@
 .RGM_topLine {
   margin-bottom: 0.2777777778rem;
 }
+.RGM_topLine > .BEAST_button {
+  margin-left: 0.8333333333rem;
+}
 .RGM_said {
   display: flex;
   flex: 1;
@@ -208,9 +211,28 @@
   width: 6.5rem;
   justify-content: flex-end;
 }
+.RGM_cReserves {
+  width: 21.9rem;
+  padding-left: 0.8333333333rem;
+}
+.RGM_cReserves.RGM_wide {
+  width: 32.5rem;
+}
 .RGM_cState {
-  width: 14.5rem;
-  padding-left: 1.1111111111rem;
+  width: 10.6rem;
+}
+/* a group this reserve doesn't take, under the others */
+.RGM_group {
+  display: flex;
+  padding: 0.8333333333rem 0 0.2777777778rem 2.2222222222rem;
+}
+.RGM_row.RGM_other {
+  color: rgba(var(--brown-triplet), 0.72);
+}
+.RGM_reserveIcon {
+  width: 1rem;
+  height: 1rem;
+  margin: 0 0.2777777778rem 0 0.5555555556rem;
 }
 .RGM_picture {
   display: flex;
