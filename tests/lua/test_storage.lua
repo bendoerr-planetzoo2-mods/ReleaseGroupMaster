@@ -52,7 +52,7 @@ local function game(tOptions)
 end
 
 -- What the create window shows, a moment after it's asked
-local function later(fn) G.tDue = G.tDue or {} G.tDue[#G.tDue + 1] = { n = G.nClock + G.nDelay, fn = fn } end
+local function later(fn, n) G.tDue = G.tDue or {} G.tDue[#G.tDue + 1] = { n = G.nClock + (n or G.nDelay), fn = fn } end
 local wild = {
 	GetAnimalsThatCanBeReleasedForSpecies = function(_, s)
 		G.nAsked = (G.nAsked or 0) + 1
@@ -67,48 +67,47 @@ local function message(sEvent, sId)
 		fn({ { sEvent = sEvent, sReleaseGroupGUID = sId } })
 	end
 end
--- The tab: groups made, their edit window's data, groups deleted
+-- The tab: the player can select another group
 mode = {
-	_SelectSpeciesToCreate = function(_, s) note("species " .. s) G.sSpecies = s end,
-	_SelectSocialGroupToCreate = function(_, n) note("type " .. n) G.nType = n end,
-	_ConfirmGroupCreation = function()
-		note("make")
-		if G.bFull then return end
-		later(function()
-			G.nMade = G.nMade + 1
-			G.tPending["G#" .. G.nMade] = { G.sSpecies, G.nType }
-			message("PendingGroupCreated", "G#" .. G.nMade)
-		end)
-	end,
 	SelectReleaseGroup = function(_, s)
 		note(s == G.sSelected and "WINDOW OPENED" or "select " .. s)
 		G.sSelected = s
 	end,
-	_EditCurrentGroup = function()
-		note("edit")
-		if G.bBlind then return end
-		later(function()
-			G.tWindow = {}
-			local t = G.tPending[G.sSelected]
-			if t == nil then return end
-			local g = G.tTypes[t[1]][tostring(t[2])].genders
-			local tSex = {}
-			for _, x in pairs(g) do tSex[x.gender] = true end
-			for sId, a in pairs(G.tSpecies[t[1]]) do
-				if tSex[a.nGender] then
-					local w = G.tWarnings[sId]
-					G.tWindow["Animal_" .. sId] = { disabled = w ~= nil, storageTag = G.tTags[sId] or 0, warningTooltips = w or {} }
-				end
-			end
-		end)
-	end,
-	_ConfirmDeleteGroup = function()
-		note("delete " .. tostring(G.sSelected))
-		if G.bNoDelete then return end
-		local s = G.sSelected
-		later(function() G.tPending[s] = nil G.tWindow = nil message("PendingGroupDeleted", s) end)
-	end,
 }
+-- The calls below the tab's functions: groups made, their edit window's data, groups deleted
+wild.IsPendingReleaseGroup = function(_, s) return G.tPending[s] ~= nil end
+wild.CreateNewPendingReleaseGroup = function(_, sSpecies, nType)
+	note("make " .. sSpecies .. " " .. nType)
+	if G.bFull then return end
+	later(function()
+		G.nMade = G.nMade + 1
+		G.tPending["G#" .. G.nMade] = { sSpecies, nType }
+		message("PendingGroupCreated", "G#" .. G.nMade)
+	end, G.nCreate)
+end
+wild.StartEditingPendingReleaseGroup = function(_, sGroup)
+	note("edit " .. sGroup)
+	if G.bBlind then return end
+	later(function()
+		G.tWindow = {}
+		local t = G.tPending[sGroup]
+		if t == nil then return end
+		local g = G.tTypes[t[1]][tostring(t[2])].genders
+		local tSex = {}
+		for _, x in pairs(g) do tSex[x.gender] = true end
+		for sId, a in pairs(G.tSpecies[t[1]]) do
+			if tSex[a.nGender] then
+				local w = G.tWarnings[sId]
+				G.tWindow["Animal_" .. sId] = { disabled = w ~= nil, storageTag = G.tTags[sId] or 0, warningTooltips = w or {} }
+			end
+		end
+	end)
+end
+wild.DeletePendingReleaseGroup = function(_, s)
+	note("delete " .. s)
+	if G.bNoDelete then return end
+	later(function() G.tPending[s] = nil G.tWindow = nil message("PendingGroupDeleted", s) end)
+end
 local animals = {
 	GetMarketAnimalCompareMatesData = function(_, sId, n)
 		check(n == 2, "an animal is asked by its own ID")
@@ -261,7 +260,7 @@ open({ tWarnings = { m1 = { "[ReleaseGroups_AnimalWarning_Injury]" }, f1 = { "[R
 G.tSpecies.Oryx = herd(2, 6)
 tOn.RGM_Stock("Oryx")
 run(2)
-is(log(), "species Oryx, type 0, type 2, species Oryx, type 0, make, select G#175, edit, delete G#175", "one empty group of a type with both sexes: made, opened and deleted")
+is(log(), "species Oryx, type 0, type 2, make Oryx 0, select G#175, edit G#175, delete G#175", "one empty group of a type with both sexes: made, opened and deleted")
 is(warned(tSent[1][2].animals), "f1 Infertile 0, f3 nil 4, m1 Injury 0", "what the game says of an animal itself, and the tag; not what depends on the group")
 tidy("one group")
 open({ tWarnings = { m2 = { "[ReleaseGroups_AnimalWarning_OldAge]" }, f1 = { "[ReleaseGroups_AnimalWarning_Disease]" } } })
@@ -271,13 +270,13 @@ G.tTypes.Oryx = { ["3"] = { groupType = 3, animalGroupName = "[F]", genders = { 
 tOn.RGM_Stock("Oryx")
 run(3)
 is(warned(tSent[1][2].animals), "f1 Disease 0, m2 OldAge 0", "a species without a mixed type: one group for each sex")
-check(string.find(log(), "make, select G#175, edit, delete G#175, species Oryx, type 3, make, select G#176, edit, delete G#176", 1, true) ~= nil, "one after the other: " .. log())
+check(string.find(log(), "make Oryx 4, select G#175, edit G#175, delete G#175, make Oryx 3, select G#176, edit G#176, delete G#176", 1, true) ~= nil, "one after the other: " .. log())
 tidy("two groups")
 G.tSpecies.Oryx = herd(0, 2)
 G.tLog = {}
 tOn.RGM_Stock("Oryx")
 run(3)
-is(log(), "species Oryx, type 3, make, select G#177, edit, delete G#177", "only females: only their type")
+is(log(), "make Oryx 3, select G#177, edit G#177, delete G#177", "only females: only their type")
 
 G.tSpecies.Oryx = herd(1, 1)
 G.tSpecies.Oryx.m1.bForSale, G.tSpecies.Oryx.f1.bForSale = true, true
@@ -349,19 +348,68 @@ tOn.RGM_Stock("Fish")
 run(2)
 check(#tSent == 2 and tSent[2][2].id == "Fish", "a new question waits until the empty group is gone")
 tidy("asked again")
-local fnEdit = mode._EditCurrentGroup
-mode._EditCurrentGroup = function() error("no such group") end
+local fnEdit = wild.StartEditingPendingReleaseGroup
+wild.StartEditingPendingReleaseGroup = function() error("no such group") end
 open()
 G.tSpecies.Oryx = herd(2, 6)
 tOn.RGM_Stock("Oryx")
 run(2)
 check(string.find(why(), "^The game's call failed: .*no such group") ~= nil, "a call that fails")
 tidy("a call that fails")
-mode._EditCurrentGroup = nil
+wild.StartEditingPendingReleaseGroup = nil
 tOn.RGM_Stock("Oryx")
 run(2)
-is(why(), "The game has changed: _EditCurrentGroup is missing", "a function the tab no longer has")
-mode._EditCurrentGroup = fnEdit
+is(why(), "The game has changed: StartEditingPendingReleaseGroup is missing", "a function the tab no longer has")
+wild.StartEditingPendingReleaseGroup = fnEdit
+
+-- An empty group the game makes only after RGM has given up on it
+open({ nCreate = 6 })
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+run(9)
+is(why(), "The game made no group to check the animals with", "made too late")
+tidy("made too late")
+open()
+G.tSpecies.Oryx = herd(2, 6)
+tOn.RGM_Stock("Oryx")
+for _ = 1, 100 do
+	if string.find(log(), "make", 1, true) then break end
+	run(STEP)
+end
+check(next(G.tPending) == nil, "asked for, not there yet")
+Storage.OnLeave(mode)
+run(1)
+tidy("left before the group was there")
+-- Another question between a species' two empty groups
+open()
+G.tSpecies.Oryx = herd(2, 2)
+G.tTypes.Oryx = { ["3"] = { groupType = 3, animalGroupName = "[F]", genders = { ["0"] = { gender = 1, value = 1 } }, genetics = {} },
+	["4"] = { groupType = 4, animalGroupName = "[M]", genders = { ["0"] = { gender = 0, value = 1 } }, genetics = {} } }
+tOn.RGM_Stock("Oryx")
+for _ = 1, 100 do
+	if string.find(log(), "delete", 1, true) and next(G.tPending) == nil and not Storage.Checking() then break end
+	run(STEP)
+end
+check(string.find(log(), "make Oryx 3", 1, true) == nil, "between the two: " .. log())
+tOn.RGM_Stock("Fish")
+run(2)
+check(#tSent == 1 and tSent[1][2].id == "Fish", "the new question is answered")
+tidy("asked between two groups")
+
+-- The player's own unfinished group P is never touched, whatever is selected and whenever they leave
+for i = 1, 60 do
+	open()
+	G.tSpecies.Oryx, G.sSelected = herd(2, 6), "P"
+	G.tPending.P = { "Oryx", 0 }
+	tOn.RGM_Stock("Oryx")
+	run(i * STEP)
+	G.sSelected = "P"
+	if i % 2 == 0 then Storage.OnLeave(mode) end
+	run(3)
+	check(G.tPending.P ~= nil and string.find(log() .. ",", " P[ ,]") == nil, "P after " .. i .. " frames: " .. log())
+	G.tPending.P = nil
+	tidy("P after " .. i .. " frames")
+end
 
 -- Many animals: a few a frame
 local tHerd = {}

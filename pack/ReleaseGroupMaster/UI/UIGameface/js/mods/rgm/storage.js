@@ -42,7 +42,7 @@ export function createStorage(env) {
         settle('species', t, t.why);
     });
     env.engine.on('RGM_Stored', t => settle(`stock ${t.id}`, t, t.why));
-    env.engine.on('RGM_Made', t => settle(`make ${t.key}`, { ok: t.ok === true, why: t.why || null }));
+    env.engine.on('RGM_Made', t => settle(`make ${t.key}`, { ok: t.ok === true, why: t.why || null, unsure: t.unsure === true }));
 
     return {
         pause: () => pause,

@@ -79,7 +79,8 @@ export function fill(p, mix, random) {
             }
         }
     }
-    return groups;
+    // With a price on slots a group can cost more than its animals are worth: better without it
+    return groups.filter(g => p.worth(g.members) > 0);
 }
 
 // Yields the best plan so far, { groups, worth, proven }, after each step. Take as many steps as there

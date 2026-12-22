@@ -71,7 +71,10 @@ local function take(sId)
 end
 
 local wild = {
-	WaitingForReleaseGroupData = function() return G.bLoading == true end,
+	WaitingForReleaseGroupData = function()
+		if G.bNoAnswer then error("no territories") end
+		return G.bLoading == true
+	end,
 	GetReleaseGroupUIData = function() return G.tGroups end,
 	RequestReleaseCommittedGroup = function(_, s)
 		note("release " .. s)
@@ -118,7 +121,7 @@ api = {
 	time = { GetTotalTimeUnscaled = function() return G.nClock end },
 	game = { GetEnvironment = function() return { RequireInterface = function(_, s) return s == "Interfaces.IBackgroundWorldDataManager" and manager or nil end } end },
 	player = { GetGameOwner = function() return "owner" end },
-	save = { IsBusy = function() return G.bSaving == true end, RequestAutosave = function(p, s) note("autosave " .. p .. " " .. s) end },
+	save = { IsBusy = function() if G.bNoSaves then error("no saves") end return G.bSaving == true end, RequestAutosave = function(p, s) note("autosave " .. p .. " " .. s) end },
 	ui2 = ui2,
 	messaging = {
 		MsgType_PlanetHubReleaseGroupMessage = 7,
@@ -279,7 +282,7 @@ tOn.RGM_List(1)
 run(0.1)
 Reserve.OnWorld("park-close")
 Reserve.Attach(oView)
-run(8)
+run(25)
 is(got("RGM_Groups"), "list of 3", "no second list once the reserve is left, nor in the next park")
 open({ bLoading = true })
 tOn.RGM_List(1)
@@ -405,6 +408,30 @@ tOn.RGM_Release("a,b", false)
 run(3)
 check(string.find(got("RGM_Group"), "^a releasing, a failed: The game's call failed: .*no mode helper") ~= nil, "a call that throws: " .. got("RGM_Group"))
 is(got("RGM_Done"), "0 0 silent", "stops the run")
+open({ bNoAnswer = true })
+tOn.RGM_Release("a,b", false)
+run(3)
+is(got("RGM_Group") .. "|" .. got("RGM_Done"), "|0 0 silent", "a call that throws before the first group: no row, and the run ends")
+check(#G.tReceivers == 0, "with no listener left")
+open(nil, 2)
+tOn.RGM_Release("a,b", false)
+run(6, function(n) G.bNoAnswer = n > 1.5 end)
+is(got("RGM_Group") .. "|" .. got("RGM_Done"), "a releasing, a released 500|1 500 silent", "before the second: the first one stays released")
+is(got("RGM_Groups"), "The game didn't give your release groups", "and the list says so")
+G.bNoAnswer = false
+tOn.RGM_List(1)
+run(1)
+check(string.find(got("RGM_Groups"), "list of 2$") ~= nil, "until the game answers again")
+open({ bNoSaves = true })
+tOn.RGM_Release("a", false)
+run(5)
+check(got("RGM_Done") == "1 500" and logged("autosave") == 0, "an autosave that throws ends nothing else")
+open({ bSilent = true })
+tOn.RGM_Release("a,b", false)
+run(29, function(n) G.bLoading = n > 1 end)
+is(got("RGM_Done"), "", "silence while the game loads its groups is waited out longer")
+run(3)
+is(got("RGM_Group") .. "|" .. got("RGM_Done"), "a releasing, a failed: No answer from the game|0 0 silent", "but not for ever")
 open({ nAnswer = 62 })
 tOn.RGM_Release("a", false)
 run(0.2)
@@ -495,6 +522,15 @@ Reserve.Attach(oView, function() return 1 end)
 tOn.RGM_Release("c", false)
 run(3)
 is(got("RGM_Done"), "1 500", "the next reserve starts clean")
+open(nil, 5)
+tOn.RGM_Release("a,b", false)
+run(1.5)
+is(got("RGM_Group"), "a releasing, a released 500", "one group is out")
+Reserve.OnWorld("park-close")
+Reserve.OnWorld("hub-open")
+Reserve.Attach(oView, function() return 1 end)
+run(3)
+check(logged("autosave") == 0, "the game saved the reserve as it closed: no autosave of the next one")
 
 print(nPassed .. " passed, " .. nFailed .. " failed")
 os.exit(nFailed == 0 and 0 or 1)

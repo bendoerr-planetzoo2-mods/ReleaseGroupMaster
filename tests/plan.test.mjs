@@ -60,6 +60,18 @@ test('diversity: the mean of the pairs; one animal alone always has enough', () 
     assert.equal(asked, 0, 'a type without the limit needs no pair values');
 });
 
+test('two animals: their one pair has to meet the diversity limit', () => {
+    const pair = type('pair', 1, 1, 0, 0, 0, 0.45);
+    const at = d => createProblem({ animals: [animal(false), animal(true)], types: [pair], pairs: () => d });
+    assert.ok(at(0.3).short(pair, [0, 1]) > 0);
+    assert.equal(at(0.45).short(pair, [0, 1]), 0);
+});
+
+test('a type for no animals is left out: the bound still ends', () => {
+    const p = createProblem({ animals: [animal(false), animal(true)], types: [type('nobody', 0, 0), type('t', 1, 0)] });
+    assert.deepEqual([p.types.length, animalsIn(createBound(p).worth)], [1, 1]);
+});
+
 test('one more animal beats any gene saving', () => {
     const p = createProblem({ animals: Array.from({ length: 250 }, () => animal(false, 1, 1, 1, 1)).concat(animal(false, 0, 0, 0, 0)), types: [type('t', 1, 0)] });
     assert.ok(p.planWorth(Array.from({ length: 250 }, (_, i) => ({ members: [i] }))) > p.planWorth(Array.from({ length: 249 }, (_, i) => ({ members: [i] }))));
@@ -115,6 +127,12 @@ test('the bound leaves enough animals for each type', () => {
     const p = createProblem({ animals: [animal(false, 0.6, 0.6, 0), other, other, other], types }), b = createBound(p);
     assert.equal(animalsIn(b.worth), 3);
     assert.ok(b.mixes(20).every(c => c[0] + c[1] <= 1), 'no mix asks for that animal twice');
+});
+
+test('the bound counts only the pairs that can be made', () => {
+    const p = createProblem({ animals: [animal(false), animal(false), animal(true), animal(true)], types: [type('pair', 1, 1, 0, 0, 0, 0.45)], pairs: (a, b) => (a + b === 2 ? 0.5 : 0.1) });
+    close(createBound(p).worth, exact(p, everyone(p)).worth, 'only the first male and the first female fit');
+    assert.equal(animalsIn(createBound(p).worth), 2);
 });
 
 test('the bound allows the easiest way to use the same animals', () => {

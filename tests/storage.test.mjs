@@ -88,8 +88,11 @@ test('making a group: its animals by ID, and what became of it', async () => {
     const answer = p.source.make(g);
     assert.deepEqual(p.asked, [['RGM_Make', 'Oryx a b', 'Oryx', 3, 'a,b']]);
     p.say('RGM_Made', { key: 'Oryx a b', ok: true, id: 'G1' });
-    assert.deepEqual(await answer, { ok: true, why: null });
+    assert.deepEqual(await answer, { ok: true, why: null, unsure: false });
     const bad = p.source.make(g);
     p.say('RGM_Made', { key: 'Oryx a b', ok: false, why: 'An animal is listed on the Market' });
-    assert.deepEqual(await bad, { ok: false, why: 'An animal is listed on the Market' });
+    assert.deepEqual(await bad, { ok: false, why: 'An animal is listed on the Market', unsure: false });
+    const unsure = p.source.make(g);
+    p.say('RGM_Made', { key: 'Oryx a b', ok: false, why: 'No answer from the game', unsure: true });
+    assert.equal((await unsure).unsure, true);
 });

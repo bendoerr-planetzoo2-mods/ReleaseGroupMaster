@@ -195,8 +195,10 @@ local function released(tRun)
 end
 
 local function failed(tRun, sWhy)
-	log("warn", "group " .. tRun.sId .. " not released: " .. sWhy)
-	send("RGM_Group", { id = tRun.sId, state = "failed", why = sWhy })
+	log("warn", (tRun.sId and "group " .. tRun.sId or "no group in hand") .. ", not released: " .. sWhy)
+	if tRun.sId ~= nil then
+		send("RGM_Group", { id = tRun.sId, state = "failed", why = sWhy })
+	end
 end
 
 local STAGES = {}
@@ -206,6 +208,7 @@ STAGES.pick = function(tRun)
 		finish("stopped")
 		return
 	end
+	tRun.sId = nil      -- the last group is done: a call that fails before the next one is nobody's
 	local w = wild()
 	if w:WaitingForReleaseGroupData() then
 		return
@@ -250,8 +253,12 @@ STAGES.wait = function(tRun)
 	elseif tRun.bReleased == false or tRun.sError ~= nil then
 		failed(tRun, "The server refused it" .. (tRun.sError and (" (" .. tRun.sError .. ")") or ""))
 		after(tRun)
-	elseif nWaited >= SILENT_S and not wild():WaitingForReleaseGroupData() then
-		if wild():GetReleaseGroupUIData()[tRun.sId] == nil then
+	elseif nWaited >= SILENT_S then
+		local bLoading = wild():WaitingForReleaseGroupData()
+		if bLoading and nWaited < SILENT_S + LOADING_S then
+			return
+		end
+		if not bLoading and wild():GetReleaseGroupUIData()[tRun.sId] == nil then
 			released(tRun)
 			return
 		end
@@ -334,14 +341,24 @@ local function save()
 	log("info", "asked the game for its autosave")
 end
 
+-- BEAST switches the tick off after three errors, and a run with it
+local function works(fn)
+	local bRan, sError = pcall(fn)
+	if not bRan then
+		log("error", "the game's call failed: " .. tostring(sError))
+	end
+	return bRan
+end
+
 -- BEAST's park tick. It stands still while Animal Trading & Storage is open.
 Reserve.Tick = function()
 	local bOk, nNow = pcall(api.time.GetTotalTimeUnscaled)
 	nNow = bOk and tonumber(nNow) or 0
 	R.nTime = R.nTime + math.max(0, math.min(FRAME_MOST_S, nNow - (R.nClock or nNow)))
 	R.nClock = nNow
-	if R.bList then
-		list()
+	if R.bList and not works(list) then
+		R.bList, R.nListAt, R.tLook = false, nil, nil
+		send("RGM_Groups", { why = "The game didn't give your release groups" })
 	end
 	if R.tRun ~= nil then
 		local tRun = R.tRun
@@ -352,13 +369,16 @@ Reserve.Tick = function()
 			finish("silent")
 		end
 	elseif R.bSave then
-		save()
-	elseif R.tLook ~= nil then
-		look()
+		if not works(save) then
+			R.bSave = false
+		end
+	elseif R.tLook ~= nil and not works(look) then
+		R.tLook = nil
 	end
 end
 
--- BEAST's world events: a run belongs to the reserve it started in
+-- BEAST's world events: a run belongs to the reserve it started in. It needs no autosave then: the
+-- game saves a park when the player leaves it, and the next one is another park
 Reserve.OnWorld = function(sEvent)
 	if sEvent == "park-close" or sEvent == "shutdown" then
 		unlisten()

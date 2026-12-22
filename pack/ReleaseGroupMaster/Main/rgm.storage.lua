@@ -45,7 +45,6 @@ local TRAITS          = { "tLongevity", "tSize", "tFertility", "tImmunity" }
 local WILD    = { "GetAnimalsThatCanBeReleasedForSpecies", "SetPendingGroupSpeciesToCreate", "SetPendingGroupSocialGroupToCreate" }
 local ANIMALS = { "GetMarketAnimalCompareMatesData", "GetMarketAnimalGenes" }
 local TAB     = { "hubAnimalsData", "releaseGroupsData" }
-local MODE    = { "_SelectSpeciesToCreate", "_SelectSocialGroupToCreate", "_ConfirmGroupCreation", "SelectReleaseGroup", "_EditCurrentGroup", "_ConfirmDeleteGroup" }
 -- These depend on the group: the planner works them out itself
 local BY_GROUP = { LowLongevity = true, LowFertility = true, LowImmunity = true, LowGeneticDiversity = true, AdultMale = true, AdultFemale = true, Juveniles = true }
 
@@ -91,8 +90,9 @@ local function count(sKey)
 end
 
 local function answer(tJob, t)
-	if tJob.fnDeaf ~= nil then
-		tJob.fnDeaf()
+	-- Its empty group goes in any case, also one that comes only now
+	if tJob.tOwn ~= nil then
+		pcall(game().Drop, tJob.tOwn)
 	end
 	T.tJob, T.tNext = T.tNext, nil
 	if t.why ~= nil then
@@ -309,28 +309,20 @@ STAGES.make = function(tJob, oMode)
 		answer(tJob, { animals = tJob.tAnimals, types = tJob.tTypes })
 		return
 	end
-	local sMissing = game().Missing(oMode, MODE) or game().Missing(wild(), { "GetSelectedHUBReleaseGroup" })
+	local sMissing = game().Missing(wild(), game().OWN) or game().Missing(wild(), { "StartEditingPendingReleaseGroup" }) or game().Missing(oMode, { "SelectReleaseGroup" })
 	if sMissing ~= nil then
 		answer(tJob, { why = "The game has changed: " .. sMissing .. " is missing" })
 		return
 	end
-	tJob.fnDeaf = tJob.fnDeaf or game().ListenToGroups(function(sEvent, sId)
-		if sEvent == "PendingGroupCreated" and tJob.sStage == "made" and tJob.sGroup == nil then
-			tJob.sGroup = sId
-		elseif sEvent == "PendingGroupDeleted" and sId == tJob.sGroup then
-			tJob.sGroup = nil
-		end
-	end)
 	stage(tJob, "made")
-	oMode:_SelectSpeciesToCreate(tJob.sSpecies)
-	oMode:_SelectSocialGroupToCreate(nType)
-	oMode:_ConfirmGroupCreation()
+	tJob.tOwn = game().NewGroup(tJob.sSpecies, nType)
 end
 
 STAGES.made = function(tJob, oMode, bLate)
-	if tJob.sGroup ~= nil then
-		oMode:SelectReleaseGroup(tJob.sGroup)
-		oMode:_EditCurrentGroup()
+	local sId = tJob.tOwn.sId
+	if sId ~= nil then
+		oMode:SelectReleaseGroup(sId)
+		wild():StartEditingPendingReleaseGroup(sId)
 		stage(tJob, "look")
 	elseif bLate then
 		answer(tJob, { why = "The game made no group to check the animals with" })
@@ -342,7 +334,7 @@ local function windowValue(sId, sKey)
 	return game().Value({ WINDOW[1], WINDOW[2], WINDOW[3], WINDOW[4], WINDOW[5], "Animal_" .. sId }, sKey)
 end
 
-STAGES.look = function(tJob, oMode, bLate)
+STAGES.look = function(tJob, _, bLate)
 	local bSeen = false
 	for _, a in ipairs(tJob.tAnimals) do
 		local bOut = windowValue(a.id, "disabled")
@@ -363,25 +355,28 @@ STAGES.look = function(tJob, oMode, bLate)
 	if bSeen or bLate then
 		tJob.bBlind = not bSeen
 		stage(tJob, "delete")
-		game().DeletePending(oMode, tJob.sGroup)
+		game().Drop(tJob.tOwn)
 	end
 end
 
 STAGES.delete = function(tJob, _, bLate)
-	if tJob.sGroup == nil then
+	if tJob.tOwn.bGone then
 		if tJob.bBlind then
 			answer(tJob, { why = "The game didn't show the animals" })
 		else
+			tJob.tOwn = nil
 			stage(tJob, "make")
 		end
 	elseif bLate then
+		local o = tJob.tOwn
 		answer(tJob, { why = "An empty group is still on the Release Groups tab" })
+		game().Forget(o)
 	end
 end
 
--- While the empty group exists, no other group may be made: the game works on the one selected
+-- While the empty group exists, no other group may be made: there is one selected, and one edit, at a time
 Storage.Checking = function()
-	return T.tJob ~= nil and (T.tJob.sStage == "made" or T.tJob.sStage == "look" or T.tJob.sStage == "delete")
+	return T.tJob ~= nil and T.tJob.tOwn ~= nil
 end
 
 -- Every frame of the Release Groups tab. bBusy: a group is being made, which picks species and types too
@@ -390,6 +385,7 @@ Storage.Tick = function(oMode, bBusy)
 	nNow = bOk and tonumber(nNow) or 0
 	T.nTime = T.nTime + math.max(0, math.min(FRAME_MOST_S, nNow - (T.nClock or nNow)))
 	T.nClock = nNow
+	pcall(game().Tidy)
 	local tJob = T.tJob
 	if tJob == nil then
 		return
@@ -402,25 +398,19 @@ Storage.Tick = function(oMode, bBusy)
 	end
 	local bRan, sError = pcall(STAGES[tJob.sStage], tJob, oMode, T.nTime - tJob.nAt >= ANSWER_S)
 	if not bRan and T.tJob == tJob then
-		if tJob.sGroup ~= nil then
-			pcall(game().DeletePending, oMode, tJob.sGroup)
-		end
 		answer(tJob, { why = "The game's call failed: " .. tostring(sError) })
 	end
 end
 
 -- The tab closes, and the page with it: no empty group stays behind
-Storage.OnLeave = function(oMode)
+Storage.OnLeave = function()
 	local tJob = T.tJob
 	T.tJob, T.tNext = nil, nil
 	if tJob == nil then
 		return
 	end
-	if tJob.sGroup ~= nil and tJob.sStage ~= "delete" then
-		pcall(game().DeletePending, oMode, tJob.sGroup)
-	end
-	if tJob.fnDeaf ~= nil then
-		tJob.fnDeaf()
+	if tJob.tOwn ~= nil then
+		pcall(game().Drop, tJob.tOwn)
 	end
 end
 

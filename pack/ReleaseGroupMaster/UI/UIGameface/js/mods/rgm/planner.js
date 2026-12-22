@@ -16,7 +16,7 @@ const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 //   read(id) -> promise of { animals: [{ id, name, female, stage, genes, exhibit, out, away }], types, pairs(a, b) },
 //       one at a time; out is why an animal can't be planned, or null; away: it isn't in storage now; a
 //       type is model.js's with a name
-//   make(group) -> promise of { ok, why } }
+//   make(group) -> promise of { ok, why, unsure }; unsure: the game may still finish it }
 // env: { now(), setTimeout, pause() (seconds between groups made), changed(what) }: 'plan' when what is
 // proposed has changed, 'cart' when only the cart has
 export function createPlanner(source, env) {
@@ -25,6 +25,7 @@ export function createPlanner(source, env) {
     const cart = new Map();                 // key -> group
     let results = [];                       // what became of the groups in the last run: { group, ok, why }
     let making = null;                      // { total, done, group, stopping } while groups are made
+    let inHand = null;                      // the group being made, a promise of its result: it goes on when the page closes
     let first = null;                       // the species the player looks at is read first
     let status = 'loading', why = null;
     let turn = 0;                           // raised by open() and close(): older work stops
@@ -106,6 +107,12 @@ export function createPlanner(source, env) {
         results = [];
         cart.clear();
         env.changed('plan');
+        // The storage is read once that group is out of it
+        if (inHand) {
+            const late = await inHand;
+            if (mine !== turn) return;
+            results = [late];
+        }
         try {
             const r = await source.species();
             if (mine !== turn) return;
@@ -176,19 +183,17 @@ export function createPlanner(source, env) {
             if (making.stopping || mine !== turn) break;
             making.group = g;
             env.changed('cart');
-            let r;
-            try {
-                r = await source.make(g);
-            }
-            catch (e) {
-                r = { ok: false, why: String((e && e.message) || e) };
-            }
+            inHand = source.make(g).then(r => ({ group: g, ok: r.ok === true, why: r.why || null, unsure: r.unsure === true }),
+                e => ({ group: g, ok: false, why: String((e && e.message) || e), unsure: false }));
+            const r = await inHand;
+            inHand = null;
             if (mine !== turn) break;
             cart.delete(g.key);
             making.done += 1;
             making.group = null;
-            results.push({ group: g, ok: r.ok === true, why: r.why || null });
-            if (r.ok) gone(g);
+            results.push(r);
+            // Not sure counts as gone: its animals may be in a group by now
+            if (r.ok || r.unsure) gone(g);
             env.changed('plan');
             if (making.done < groups.length && !making.stopping) await wait(env.pause());
         }

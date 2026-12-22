@@ -21,6 +21,7 @@ const steps = (p, n, seed = 1) => {
         assert.ok(r.value.worth >= last - 1e-6, 'never worse than the step before');
         last = r.value.worth;
         assert.equal(p.wrong(r.value.groups), null, 'a plan at every step');
+        assert.ok(r.value.groups.every(g => p.worth(g.members) > 0), 'no group the plan is better without');
         close(r.value.worth, p.planWorth(r.value.groups), 'its worth');
         if (r.done) break;
     }
@@ -87,6 +88,17 @@ test('the search goes on until its plan is proven', () => {
 test('a mix that can\'t be filled ends', () => {
     const animals = Array.from({ length: 8 }, () => ({ female: true, genes: { vitality: 0, longevity: 0, fertility: 0.1, immunity: 0 } }));
     assert.equal(fill(createProblem({ animals, types: [type('two', 0, 2, 0, 0.15)] }), [4], random(1)), null);
+});
+
+test('with a price on slots, a group that costs more than its animals is left out', () => {
+    const animals = Array.from({ length: 5 }, (_, i) => ({ female: i > 2, genes: { vitality: 0.5, longevity: 0.5, fertility: 0.5, immunity: 0.5 } }));
+    const types = [type('one', 1, 0), type('four', 2, 2)];
+    for (const [price, sizes] of [[0, [1, 4]], [0.5, [1, 4]], [2.5, [4]]]) {
+        const made = fill(createProblem({ animals, types, price }), [1, 1], random(1));
+        assert.deepEqual(made.map(g => g.members.length).sort(), sizes, `at ${price}`);
+    }
+    const p = createProblem({ ...herd(40, random(9), { quality: 0.45 }), types: [type('one', 1, 0, 0.3), type('girl', 0, 1), type('four', 2, 2, 0.4, 0.4), ...SPECIES.pride], price: 2.5 });
+    steps(p, 60);
 });
 
 test('planNow takes the way that fits the species', () => {

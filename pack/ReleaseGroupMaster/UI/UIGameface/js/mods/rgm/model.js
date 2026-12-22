@@ -21,8 +21,9 @@ export const animalsIn = worth => Math.max(0, Math.ceil(worth / ANIMAL - 1e-9));
 // pairs(a, b): the diversity of two animals (their places in the list), 0 to 1. Asked only for types
 // with a diversity limit
 // price: what a group costs, in animals. Above 0, small groups give way to bigger ones (slots.js)
-export function createProblem({ animals, types, pairs = () => 1, price = 0 }) {
+export function createProblem({ animals, types: asked, pairs = () => 1, price = 0 }) {
     const n = animals.length;
+    const types = asked.filter(t => sizeOf(t) > 0);     // a group of nobody could be made without end
     const score = animals.map(a => geneScore(a) ?? 0);
     const gene = Object.fromEntries(MEANS.map(g => [g, animals.map(a => a.genes[g] ?? 0)]));
     const cost = price * ANIMAL;

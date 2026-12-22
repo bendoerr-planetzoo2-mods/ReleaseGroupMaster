@@ -18,8 +18,9 @@ export function createReserve(env) {
     let rows = [];          // in the order shown
     let others = 0;         // finished groups this reserve doesn't take
     let note = 'Loading';   // instead of the rows, while there are none
-    let run = null;         // { total, at, released, credits, stopping } while Lua releases
-    let last = null;        // the last run: { total, released, credits, why }
+    let run = null;         // { total, at, had, released, credits, stopping } while Lua releases
+    let last = null;        // the last run: { total, released, credits, why, unseen }
+    let shown = false;
 
     const rowOf = id => rows.find(r => r.id === id);
     const picked = () => rows.filter(r => r.picked);
@@ -150,7 +151,7 @@ export function createReserve(env) {
         const p = picked();
         // The last run's marks go
         for (const r of rows) if (!r.gone) r.state = '';
-        run = { total: p.length, at: 0, released: 0, credits: 0, stopping: false };
+        run = { total: p.length, at: 0, had: new Set(), released: 0, credits: 0, stopping: false };
         last = null;
         const cutscene = env.cutscene();
         env.ask('RGM_Release', p.map(r => r.id).join(','), cutscene);
@@ -189,7 +190,8 @@ export function createReserve(env) {
 
     function onGroup(t) {
         const r = rowOf(t.id);
-        if (run && t.state === 'releasing') run.at += 1;
+        // Lua turns a group away without a word before: its first word is its turn
+        if (run) run.at = run.had.add(t.id).size;
         if (run && t.state === 'released') {
             run.released += 1;
             run.credits += t.credits || 0;
@@ -208,16 +210,21 @@ export function createReserve(env) {
     function onDone(t) {
         const total = run ? run.total : t.released;
         run = null;
-        last = { total: Math.max(1, total), released: t.released, credits: t.credits, why: t.why };
+        last = { total: Math.max(1, total), released: t.released, credits: t.credits, why: t.why, unseen: !shown };
         for (const r of rows) if (r.state === 'releasing') r.state = '';
         paint();
     }
 
     function show() {
+        shown = true;
         if (!run) {
-            rows = rows.filter(r => !r.gone);
-            for (const r of rows) r.state = '';
-            last = null;
+            // A run that ended with the page shut, as with the cutscene, shows its results first
+            if (last && last.unseen) last.unseen = false;
+            else {
+                rows = rows.filter(r => !r.gone);
+                for (const r of rows) r.state = '';
+                last = null;
+            }
             env.ask('RGM_List', 1);
         }
         draw();
@@ -230,5 +237,10 @@ export function createReserve(env) {
         }
     }
 
-    return { show, hide: ui.hideTip, onGroups, onGroup, onDone };
+    function hide() {
+        shown = false;
+        ui.hideTip();
+    }
+
+    return { show, hide, onGroups, onGroup, onDone };
 }

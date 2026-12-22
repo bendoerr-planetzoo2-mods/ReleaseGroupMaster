@@ -200,6 +200,42 @@ test('opened again: the results go; in a run everything stays', () => {
     assert.deepEqual([p.rows().length, p.run(), p.asked.at(-1)], [1, null, ['RGM_List', 1]]);
 });
 
+test('groups turned away at their turn count as well', () => {
+    const p = open({ groups: [group('a'), group('b'), group('c')] });
+    p.button('All').fire('click');
+    p.button('Release').fire('click');
+    p.page.onGroup({ id: 'a', state: 'failed', why: 'No longer in storage' });
+    p.page.onGroup({ id: 'b', state: 'releasing' });
+    assert.deepEqual([p.run(), p.body.one('RGM_fill').style.width], ['Releasing 2 of 3', '33%']);
+    p.page.onGroup({ id: 'b', state: 'released', credits: 1 });
+    assert.equal(p.run(), 'Releasing 2 of 3', 'its end is not another turn');
+});
+
+test('a run that ends with the page shut, as with the cutscene: its results wait for the player, once', () => {
+    const p = open({ cutscene: true });
+    p.button('All').fire('click');
+    p.button('Release').fire('click');
+    p.page.hide();
+    p.page.onGroup({ id: 'a', state: 'releasing' });
+    p.page.onGroup({ id: 'a', state: 'released', credits: 100 });
+    p.page.onGroup({ id: 'b', state: 'releasing' });
+    p.page.onGroup({ id: 'b', state: 'failed', why: 'The server refused it' });
+    p.page.onDone({ released: 1, credits: 100 });
+    p.page.onGroups({ groups: [group('b', { animals: 3, credits: 50 })] });
+    p.page.show();
+    p.page.onGroups({ groups: [group('b', { animals: 3, credits: 50 })] });
+    assert.deepEqual([p.row(0), p.row(1), p.run()], ['Oryx [Mixed] 6 100 Released', 'Oryx [Mixed] 3 50 The server refused it', 'Last release']);
+    p.page.hide();
+    p.page.show();
+    assert.deepEqual([p.rows().length, p.row(0), p.run()], [1, 'Oryx [Mixed] 3 50', null]);
+});
+
+test('a run this page didn\'t start ends with nothing released: an empty bar', () => {
+    const p = open();
+    p.page.onDone({ released: 0, credits: 0, why: 'silent' });
+    assert.equal(p.body.one('RGM_fill').style.width, '0%');
+});
+
 test('buttons and rows are changed in place, so a press isn\'t lost', () => {
     const p = open();
     p.button('All').fire('click');

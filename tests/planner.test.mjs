@@ -146,6 +146,37 @@ test('closed and opened again: old work stops, and everything is read anew', asy
     assert.deepEqual([reads().length, p.cart().length], [4, 0]);
 });
 
+test('closed and opened again while a group is made: read only after it, and its result is told', async () => {
+    let done;
+    const stored = animals('b', 4);
+    const data = { Bear: { animals: stored } }, slots = { used: 98, total: 100 };
+    const { p, log, reads } = setUp(data, { slots, make: () => new Promise(r => { done = r; }) });
+    await p.open();
+    p.addAll(p.proposed());
+    const run = p.make();
+    await new Promise(setImmediate);
+    p.close();
+    const again = p.open();
+    await new Promise(setImmediate);
+    assert.deepEqual([reads().length, p.state().status, p.cart().length], [1, 'loading', 0], 'nothing is read yet');
+    // The game finishes it: its animals leave the storage and a slot goes
+    stored.splice(0, 2);
+    slots.used = 99;
+    done({ ok: true });
+    await Promise.all([run, again]);
+    assert.deepEqual([ids(p.proposed()), p.slots().free, p.making()], [['b2+b3'], 1, null]);
+    assert.deepEqual(p.results().map(r => [r.group.animals[0].id, r.ok]), [['b0', true]]);
+    assert.equal(log.filter(x => x.startsWith('make')).length, 1, 'the rest of the old cart isn\'t made');
+});
+
+test('no answer from the game: the group isn\'t offered again, and its slot counts', async () => {
+    const { p } = setUp({ Bear: { animals: animals('b', 4) } }, { slots: { used: 10, total: 100 }, make: async () => ({ ok: false, unsure: true, why: 'No answer from the game' }) });
+    await p.open();
+    p.toggle(p.proposed()[0]);
+    await p.make();
+    assert.deepEqual([ids(p.proposed()), p.slots().used, p.results().map(r => [r.ok, r.why])], [['b2+b3'], 11, [[false, 'No answer from the game']]]);
+});
+
 test('a whole storage: every plan keeps its limits', async () => {
     const data = Object.fromEntries(Object.entries(SPECIES).map(([name, types], i) => {
         const h = herd(20, random(40 + i), { quality: 0.6 });
