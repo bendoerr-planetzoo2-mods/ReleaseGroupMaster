@@ -68,9 +68,6 @@
 .RGM_probeEm {
   width: 10em;
 }
-.RGM_off {
-  display: none;
-}
 
 /* ----- the groups */
 .RGM_head {
@@ -237,4 +234,9 @@
 }
 .RGM_tip.RGM_tipOn {
   display: flex;
+}
+
+/* last, so it wins over a part's own display */
+.RGM_off {
+  display: none;
 }

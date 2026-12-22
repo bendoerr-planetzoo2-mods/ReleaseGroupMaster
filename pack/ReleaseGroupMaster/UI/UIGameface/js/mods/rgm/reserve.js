@@ -116,7 +116,10 @@ export function createReserve(env) {
         fill.style.width = `${Math.round((100 * (run ? Math.max(0, run.at - 1) : show.released)) / show.total)}%`;
         released.set(`${number(show.released)} of ${number(show.total)}`);
         earned.set(number(show.credits));
-        ui.setText(said, run ? '' : ({ stopped: 'Stopped', silent: 'The game gave no answer' }[last.why] || ''));
+        const why = run ? '' : ({ stopped: 'Stopped', silent: 'The game gave no answer' }[last.why] || '');
+        ui.setText(said, why);
+        // A text once written leaves its line behind when it goes
+        ui.setClass(said, 'RGM_off', !why);
         stop.set({ label: run && run.stopping ? 'Stopping' : 'Stop', disabled: !run || run.stopping });
     }
 
