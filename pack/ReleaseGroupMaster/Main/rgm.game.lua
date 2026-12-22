@@ -91,7 +91,7 @@ local function clock()
 	return bOk and tonumber(n) or 0
 end
 
--- Forgets the groups that are done with, and stops listening after the last one
+-- Forgets the groups that are done with
 local function prune()
 	for i = #S.tOwn, 1, -1 do
 		local o = S.tOwn[i]
@@ -99,6 +99,11 @@ local function prune()
 			table.remove(S.tOwn, i)
 		end
 	end
+end
+
+-- Stops listening after the last one. Never while the game hands out its messages
+local function rest()
+	prune()
 	if #S.tOwn == 0 and S.fnOwn ~= nil then
 		local m = api.messaging
 		pcall(m.UnregisterGlobalReceiver, m.MsgType_PlanetHubReleaseGroupMessage, S.fnOwn)
@@ -145,7 +150,7 @@ end
 -- RGM no longer follows it: it's finished, or the server may still finish it
 Game.Forget = function(o)
 	o.bDone = true
-	prune()
+	rest()
 end
 
 -- Has the game delete it, now or once it's there (Tidy)
@@ -170,5 +175,5 @@ Game.Tidy = function()
 			Game.Drop(o)
 		end
 	end
-	prune()
+	rest()
 end
