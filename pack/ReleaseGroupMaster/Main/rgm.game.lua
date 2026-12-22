@@ -75,8 +75,8 @@ end
 -- The tab's functions work on whichever group is selected, and the player can select one of theirs at
 -- any time. The calls below them take a group's ID, so RGM uses those, with its own group's ID only.
 --
--- A group is a table { sId, sMade, bCommitted, bGone }: sId comes a frame or two after it was asked for,
--- the others when the game says so.
+-- A group is a table { sId, bSaved, sMade, bGone }: sId comes a frame or two after it was asked for, the
+-- others when the game says so. sMade is the finished group's ID: the game gives it a new one.
 
 local LATE_S = 2    -- a group RGM has given up on can still come this much later
 
@@ -113,10 +113,10 @@ local function onMessages(tMessages)
 			if t.sEvent == "PendingGroupCreated" and o.sId == nil then
 				o.sId = t.sReleaseGroupGUID
 				break
-			elseif t.sEvent == "CommittedGroupCreated" and o.bFinalizing then
+			elseif t.sEvent == "PendingGroupCommitted" and o.bFinalizing then
 				o.sMade = t.sReleaseGroupGUID
 			elseif t.sReleaseGroupGUID == o.sId then
-				o.bCommitted = o.bCommitted or t.sEvent == "PendingGroupCommitted"
+				o.bSaved = o.bSaved or t.sEvent == "PendingGroupUpdated"
 				o.bGone = o.bGone or t.sEvent == "PendingGroupDeleted"
 			end
 		end
