@@ -3,7 +3,8 @@
    inside a shorthand, and draws no "…" (ui.js cuts texts). */
 
 /* a width or height includes its padding and edge */
-.RGM_main, .RGM_left, .RGM_view, .RGM_head, .RGM_row, .RGM_tip, .RGM_side, .RGM_spPill, .RGM_card, .RGM_cartRow, .RGM_head > .BEAST_cell, .RGM_row > .BEAST_cell {
+.RGM_main, .RGM_left, .RGM_view, .RGM_head, .RGM_row, .RGM_tip, .RGM_side, .RGM_spPill, .RGM_card, .RGM_cartCard, .RGM_room, .RGM_fact, .RGM_portrait,
+.RGM_paneHead, .RGM_search, .RGM_searchFrame, .RGM_head > .BEAST_cell, .RGM_row > .BEAST_cell {
   box-sizing: border-box;
 }
 
@@ -26,34 +27,83 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 17rem;
+  width: 20rem;
   margin-left: 0.5555555556rem;
 }
+/* what a list holds: its name, then its facts */
 .RGM_top {
   display: flex;
   flex-direction: row;
-  flex-shrink: 0;
+  flex: 1;
   align-items: center;
   height: 2.2222222222rem;
-  padding-left: 0.5555555556rem;
-}
-.RGM_title {
-  display: flex;
-  flex: 1;
-  font-size: 1.1111111111em;
-  font-weight: bold;
+  flex-shrink: 0;
   white-space: nowrap;
 }
-.RGM_small {
-  height: 1.7777777778rem;
-  margin-left: 0.2777777778rem;
+.RGM_topLine {
+  margin-bottom: 0.2777777778rem;
+}
+.RGM_said {
+  display: flex;
+  flex: 1;
+  margin-left: 0.5555555556rem;
+  white-space: nowrap;
+}
+.RGM_grow {
+  display: flex;
+  flex: 1;
+}
+/* a species' picture before its name (Zoo Breeding Master's) */
+.RGM_portrait {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  margin-right: 0.5555555556rem;
+  border-radius: 100%;
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+  background-color: var(--land);
+  background-size: cover;
+  background-position: center;
+}
+/* a pane to the page's foot, its title and its buttons on darker strips, as the game's right panel (Trade
+   Center Master's) */
+.RGM_fullPane {
+  flex: 1;
+  min-height: 0;
+}
+.RGM_paneHead, .RGM_paneFoot {
+  display: flex;
+  flex-shrink: 0;
+  background-color: var(--brown10);
+}
+.RGM_paneHead {
+  flex-direction: row;
+  align-items: center;
+  height: 2.7777777778rem;
+  margin: -0.5555555556rem -0.5555555556rem 0.5555555556rem -0.5555555556rem;
+  padding: 0 0.5555555556rem;
+  border-top-left-radius: 0.2777777778rem;
+  border-top-right-radius: 0.2777777778rem;
+  white-space: nowrap;
+}
+.RGM_paneFoot {
+  flex-direction: column;
+  margin: 0.5555555556rem -0.5555555556rem -0.5555555556rem -0.5555555556rem;
+  padding: 0.5555555556rem;
+  border-bottom-left-radius: 0.2777777778rem;
+  border-bottom-right-radius: 0.2777777778rem;
 }
 .RGM_foot {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   min-height: 1.6666666667rem;
-  padding: 0.2777777778rem 0.5555555556rem 0;
+  padding: 0.2777777778rem 0 0;
 }
 .RGM_probeRem, .RGM_probeEm {
   position: absolute;
@@ -69,23 +119,77 @@
   width: 10em;
 }
 
-/* ----- the groups */
-.RGM_head {
-  padding: 0 1.2222222222rem 0 0.6666666667rem;
+/* ----- a line of a list: the game's check box, then the row (Trade Center Master's) */
+.RGM_line {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
 }
-.RGM_well {
-  border-radius: 0.5555555556rem;
-  background-color: rgba(var(--brown-triplet), 0.14);
-}
-.RGM_well > .RGM_view {
-  padding: 0.2777777778rem 0.8333333333rem 0.2777777778rem 0.2777777778rem;
+.RGM_rowLine {
+  margin-bottom: 0.1111111111rem;
 }
 .RGM_free {
   cursor: pointer;
 }
-.RGM_cTick {
-  width: 2rem;
+.RGM_tick {
+  display: flex;
+  flex-shrink: 0;
   justify-content: center;
+  width: 1.6666666667rem;
+  margin-right: 0.2777777778rem;
+}
+.RGM_tick.RGM_noTick {
+  opacity: 0;
+}
+.RGM_tickBox {
+  display: flex;
+  position: relative;
+  width: 1.1111111111rem;
+  height: 1.1111111111rem;
+}
+.RGM_tickFrame, .RGM_tickFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+}
+.RGM_tickFrame {
+  background-image: url(/img/shapes/shapes_checkboxframe.svg);
+  filter: var(--brown-filter);
+  opacity: 0.2;
+}
+.RGM_tickFill {
+  background-image: url(/img/shapes/shapes_checkboxfill.svg);
+  filter: var(--pink-filter);
+  opacity: 0;
+}
+.RGM_tickFill.RGM_ticked {
+  opacity: 1;
+}
+
+/* ----- the finished groups */
+.RGM_headLine {
+  padding: 0 0.8888888889rem 0 0.2777777778rem;
+}
+.RGM_head {
+  flex: 1;
+  padding: 0 0.3888888889rem;
+}
+.RGM_row {
+  flex: 1;
+  min-width: 0;
+}
+.RGM_well {
+  border-radius: 0.2777777778rem;
+  background-color: var(--whiteBrown20);
+}
+.RGM_well > .RGM_view {
+  padding: 0.2777777778rem 0.8888888889rem 0.2777777778rem 0.2777777778rem;
 }
 .RGM_cPicture {
   width: 2.6666666667rem;
@@ -116,17 +220,6 @@
   background-size: contain;
   background-position: center;
 }
-.RGM_tick {
-  width: 0.8888888889rem;
-  height: 0.8888888889rem;
-  opacity: 0;
-}
-.RGM_tick.RGM_ticked {
-  opacity: 1;
-}
-.RGM_tick.RGM_done {
-  filter: var(--positive-filter);
-}
 .RGM_coin {
   width: 1rem;
   height: 1rem;
@@ -149,18 +242,25 @@
 }
 .RGM_fact {
   flex-shrink: 0;
-  justify-content: space-between;
-  height: 1.7777777778rem;
+  height: 1.75rem;
+  border-bottom-width: 0.0555555556rem;
+  border-bottom-style: solid;
+  border-bottom-color: rgba(var(--brown-triplet), 0.14);
+  white-space: nowrap;
+}
+.RGM_factName {
+  display: flex;
+  flex: 1;
 }
 .RGM_value > .RGM_coin {
   margin-left: 0;
   margin-right: 0.2777777778rem;
 }
-.RGM_go {
-  margin-top: 0.5555555556rem;
-}
 .RGM_run {
-  margin-top: 0.5555555556rem;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-top: 1.1111111111rem;
 }
 /* the game's ProgressBar.css */
 .RGM_track {
@@ -178,8 +278,12 @@
   border-radius: 0.2222222222rem;
   background-color: rgba(var(--brown-triplet), 0.6);
 }
-.RGM_said {
+.RGM_fill.RGM_fillFull {
+  background-color: var(--negative);
+}
+.RGM_why {
   display: flex;
+  padding-top: 0.2777777778rem;
   font-weight: bold;
 }
 
@@ -224,16 +328,133 @@
 .RGM_tip {
   display: none;
   position: fixed;
-  z-index: 57;
+  z-index: 60;
+  max-width: 28rem;
   padding: 0.2777777778rem 0.5555555556rem;
   border-radius: 0.2777777778rem;
   background-color: var(--brown);
   color: var(--white);
-  white-space: nowrap;
+  white-space: normal;
   pointer-events: none;
 }
 .RGM_tip.RGM_tipOn {
   display: flex;
+}
+
+/* ----- the search field, the game's (InputField.css) */
+.RGM_search {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  position: relative;
+  align-items: center;
+  height: 2.2222222222rem;
+  margin-bottom: 0.5555555556rem;
+  padding: 0 0.5555555556rem;
+  border-radius: 1.1111111111rem;
+}
+.RGM_search:hover {
+  background-color: rgba(var(--pinkLight-triplet), 0.5);
+}
+.RGM_search.RGM_focused {
+  background-color: rgba(var(--pinkDark-triplet), 0.5);
+}
+.RGM_searchFill, .RGM_searchFrame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 1.1111111111rem;
+  pointer-events: none;
+}
+.RGM_searchFill {
+  background-color: rgba(var(--brown-triplet), 0.5);
+}
+.RGM_searchFill.RGM_hasText {
+  background-color: var(--pink);
+}
+.RGM_searchFill.RGM_focused {
+  background-color: rgba(var(--brown-triplet), 0.5);
+}
+.RGM_searchFrame {
+  border-width: 0.1111111111rem;
+  border-style: solid;
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
+}
+.RGM_search:hover .RGM_searchFrame, .RGM_searchFrame.RGM_focused {
+  border-top-color: var(--pinkLight);
+  border-right-color: var(--pinkLight);
+  border-bottom-color: var(--pinkLight);
+  border-left-color: var(--pinkLight);
+}
+.RGM_searchIcon {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.6666666667rem;
+  height: 1.6666666667rem;
+  margin-right: 0.3333333333rem;
+  background-image: url(/img/icons/IconSearch.svg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: var(--white-filter);
+  pointer-events: none;
+}
+.RGM_searchPrompt {
+  display: flex;
+  position: absolute;
+  left: 2.5555555556rem;
+  top: 0;
+  bottom: 0;
+  align-items: center;
+  font-size: 1.1111111111em;
+  font-weight: bold;
+  color: var(--white);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.RGM_searchPrompt.RGM_hasText {
+  display: none;
+}
+.RGM_searchInput {
+  display: flex;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 1.6666666667rem;
+  margin: 0;
+  padding: 0;
+  font-family: StandardFont, StandardFont_fallback1, StandardFont_fallback2, StandardFont_fallback3, StandardFont_fallback4, StandardFont_fallback5, StandardFont_fallback6, StandardFont_fallback7;
+  font-size: 1.1111111111em;
+  font-weight: bold;
+  color: var(--white);
+  background-color: transparent;
+  border-width: 0;
+}
+.RGM_searchClear {
+  display: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 0.8888888889rem;
+  height: 0.8888888889rem;
+  margin: 0 0.1111111111rem 0 0.3333333333rem;
+  background-image: url(/img/icons/Icon_Close.svg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  filter: var(--white-filter);
+  opacity: 0.5;
+  cursor: pointer;
+}
+.RGM_searchClear.RGM_hasText {
+  display: flex;
+}
+.RGM_searchClear:hover {
+  opacity: 1;
 }
 
 /* ----- the Group Planner: the species (the game's Zoopedia list row, AnimalListButton.css) */
@@ -242,6 +463,13 @@
   width: 15rem;
   margin-right: 0.5555555556rem;
   padding: 0.2777777778rem;
+}
+.RGM_spWell {
+  border-radius: 0.5555555556rem;
+  background-color: rgba(var(--brown-triplet), 0.14);
+}
+.RGM_spWell > .RGM_view {
+  padding: 0.2777777778rem 0.8333333333rem 0.2777777778rem 0.2777777778rem;
 }
 .RGM_sp {
   display: flex;
@@ -274,6 +502,10 @@
 }
 .RGM_spOn .RGM_spPill {
   background-color: var(--pink);
+  border-top-color: var(--white);
+  border-right-color: var(--white);
+  border-bottom-color: var(--white);
+  border-left-color: var(--white);
 }
 .RGM_spPicture {
   position: absolute;
@@ -321,7 +553,7 @@
   align-items: center;
   position: absolute;
   left: 3.8888888889rem;
-  right: 0.7777777778rem;
+  right: 0.5555555556rem;
   top: 0;
   bottom: 0;
 }
@@ -338,6 +570,7 @@
 }
 .RGM_spLine {
   white-space: nowrap;
+  transform: skewX(-10deg);
   color: rgba(var(--brown-triplet), 0.72);
 }
 .RGM_spCount {
@@ -356,19 +589,20 @@
   flex-direction: row;
   flex-shrink: 0;
   align-items: center;
-  padding: 0.5555555556rem 0.5555555556rem 0.2777777778rem;
+  height: 2.7777777778rem;
+  padding-left: 0.2777777778rem;
 }
-.RGM_sectionCount {
-  margin-left: 0.5555555556rem;
+.RGM_cardLine {
+  margin-bottom: 0.2777777778rem;
 }
 .RGM_card {
   display: flex;
   flex-direction: row;
-  flex-shrink: 0;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   min-height: 3.2222222222rem;
-  margin-bottom: 0.2777777778rem;
-  padding: 0.2777777778rem 0.5555555556rem 0.2777777778rem 0;
+  padding: 0.2777777778rem 0.5555555556rem 0.2777777778rem 0.8333333333rem;
   border-radius: 0.5555555556rem;
   border-style: solid;
   border-width: 0.1111111111rem 0.1111111111rem 0.2222222222rem 0.1111111111rem;
@@ -395,15 +629,12 @@
 .BEAST_faint.RGM_lit {
   color: rgba(var(--white-triplet), 0.8);
 }
+.BEAST_strong.RGM_lit {
+  color: var(--white);
+}
 .RGM_cardOff {
   opacity: 0.5;
   cursor: default;
-}
-.RGM_cardTick {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: center;
-  width: 2rem;
 }
 .RGM_cardType {
   display: flex;
@@ -476,42 +707,60 @@
 
 /* ----- the cart */
 .RGM_cart {
-  width: 21rem;
+  width: 22rem;
 }
-.RGM_cartPane {
+/* the slots, as Zoo Breeding Master's storage: as tall as the search field with its edge */
+.RGM_room {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  height: 2.5rem;
+  margin-bottom: 0.5555555556rem;
+  padding: 0 0.5555555556rem;
+  border-radius: 0.2777777778rem;
+  background-color: var(--whiteBrown10);
+  white-space: nowrap;
+}
+.RGM_room > .RGM_track {
   flex: 1;
-  min-height: 0;
-  margin-top: 0.5555555556rem;
+  margin: 0 0.7777777778rem;
 }
 .RGM_fillNew {
   border-radius: 0;
   background-color: var(--pink);
 }
-.RGM_cartRow {
+/* a group in the cart, as Trade Center Master's cards */
+.RGM_cards > .RGM_view {
+  padding-right: 0.6666666667rem;
+}
+.RGM_cards > .RGM_bar {
+  right: 0;
+}
+.RGM_cartCard {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-bottom: 0.2777777778rem;
+  padding: 0.2777777778rem 0.5555555556rem;
+  border-radius: 0.5555555556rem;
+  background-color: rgba(var(--brown-triplet), 0.08);
+}
+.RGM_cartCard.RGM_free:hover {
+  background-color: var(--pinkLight);
+}
+.RGM_cartTop {
   display: flex;
   flex-direction: row;
-  flex-shrink: 0;
   align-items: center;
-  height: 2.8888888889rem;
-  margin-bottom: 0.1666666667rem;
-  padding: 0 0.5555555556rem;
-  border-radius: 0.2777777778rem;
-  background-color: var(--white);
-}
-.RGM_cartWords {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   white-space: nowrap;
 }
-.RGM_remove {
-  width: 0.8888888889rem;
-  height: 0.8888888889rem;
-  opacity: 0.5;
-  cursor: pointer;
+.RGM_cartName {
+  display: flex;
+  flex: 1;
 }
-.RGM_remove:hover {
-  opacity: 1;
+.RGM_cartLine {
+  white-space: nowrap;
 }
 
 /* ----- the button on the Release Groups tab (header.js) */

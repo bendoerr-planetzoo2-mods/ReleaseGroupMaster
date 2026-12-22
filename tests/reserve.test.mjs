@@ -23,7 +23,10 @@ function open({ groups = [group('a'), group('b', { animals: 3, credits: 50 }), g
         row: i => rows()[i].text(),
         click: i => rows()[i].fire('click'),
         on: () => rows().map((r, i) => (r.classList.contains('BEAST_on') ? i : null)).filter(i => i != null),
+        all: () => body.one('RGM_headLine').one('RGM_tick').fire('click'),
+        ticks: () => body.all('RGM_tickFill').map(e => e.classList.contains('RGM_ticked')),
         facts: () => Object.fromEntries(body.all('RGM_fact').map(f => [f.children[0].textContent, f.one('BEAST_strong').textContent])),
+        count: () => body.one('RGM_top').text(),
         run: () => (body.one('RGM_run').classList.contains('RGM_off') ? null : body.one('RGM_run').children[0].textContent),
         off: text => button(text).classList.contains('BEAST_disabled'),
     };
@@ -35,8 +38,12 @@ test('opening asks for the list, and shows the groups this reserve takes', () =>
     assert.equal(p.body.one('RGM_empty').textContent, 'Loading');
     p.page.onGroups({ groups: [group('a'), group('b', { species: 'Bear', credits: undefined }), group('c', { ok: false })] });
     assert.deepEqual([p.row(0), p.row(1)], ['Bear [Mixed] 6 –', 'Oryx [Mixed] 6 100'], 'by species; no reward known is a dash');
-    assert.equal(p.body.one('RGM_title').textContent, '2 Release Groups');
+    assert.equal(p.count(), 'Release Groups 2 groups');
     assert.equal(p.body.one('RGM_foot').textContent, '1 group needs another reserve');
+    const off = () => p.body.one('RGM_foot').classList.contains('RGM_off');
+    assert.equal(off(), false);
+    p.page.onGroups({ groups: [group('a')] });
+    assert.ok(off(), 'no empty line');
 });
 
 test('one species: by type, then the highest reward', () => {
@@ -82,25 +89,34 @@ test('a list that fails leaves the groups on show', () => {
     assert.equal(p.rows().length, 2);
 });
 
-test('picking: a click, All, None, and the totals', () => {
+test('picking: a click, the heading\'s box, and the totals', () => {
     const p = open();
-    assert.ok(p.off('Release') && p.off('None') && !p.off('All'));
+    assert.ok(p.off('Release'));
     p.click(0);
     assert.deepEqual([p.on(), p.facts()['Release Groups'], p.facts().Animals, p.facts().Reward], [[0], '1', '6', '100']);
+    assert.deepEqual(p.ticks(), [false, true, false], 'the heading\'s box, then the rows\'');
     assert.equal(p.button('Release').textContent, 'Release 1 group');
     p.click(0);
     assert.deepEqual(p.on(), []);
-    p.button('All').fire('click');
-    assert.deepEqual([p.on(), p.facts().Animals, p.facts().Reward], [[0, 1], '9', '150']);
-    assert.ok(p.off('All') && !p.off('None'));
-    p.button('None').fire('click');
-    assert.deepEqual(p.on(), []);
+    p.click(1);
+    p.all();
+    assert.deepEqual([p.on(), p.facts().Animals, p.facts().Reward, p.ticks()], [[0, 1], '9', '150', [true, true, true]], 'some picked: the box picks the rest');
+    p.all();
+    assert.deepEqual([p.on(), p.ticks()], [[], [false, false, false]]);
+    p.body.all('RGM_rowLine')[1].one('RGM_tick').fire('click');
+    assert.deepEqual(p.on(), [1], 'a press on a row\'s box is one on the row');
     assert.deepEqual(p.asked, [['RGM_List', 1]], 'picking asks nothing of Lua');
+});
+
+test('nothing to pick: the heading\'s box stays empty', () => {
+    const p = open({ groups: [] });
+    p.all();
+    assert.deepEqual(p.ticks(), [false]);
 });
 
 test('one reward not known: no total', () => {
     const p = open({ groups: [group('a'), group('b', { credits: undefined })] });
-    p.button('All').fire('click');
+    p.all();
     assert.equal(p.facts().Reward, '–');
 });
 
@@ -116,8 +132,9 @@ test('Release sends the picked groups, in the order shown, and only once', () =>
     assert.equal(p.run(), 'Releasing 1 of 2');
     assert.equal(p.hidden(), 0);
     p.click(1);
-    p.button('None').fire('click');
+    p.all();
     assert.deepEqual(p.on(), [0, 2], 'the picks stand while it runs');
+    assert.ok(p.button('Release').classList.contains('RGM_off') && !p.button('Stop').classList.contains('RGM_off'), 'Stop is in Release\'s place');
 });
 
 test('with the cutscene the page makes way', () => {
@@ -129,7 +146,7 @@ test('with the cutscene the page makes way', () => {
 
 test('a run: each group\'s state, the count, the credits, its end', () => {
     const p = open();
-    p.button('All').fire('click');
+    p.all();
     p.button('Release').fire('click');
     p.page.onGroup({ id: 'a', state: 'releasing' });
     assert.equal(p.row(0), 'Oryx [Mixed] 6 100 Releasing');
@@ -140,16 +157,17 @@ test('a run: each group\'s state, the count, the credits, its end', () => {
     p.page.onGroup({ id: 'b', state: 'failed', why: 'The server refused it' });
     assert.equal(p.row(1), 'Oryx [Mixed] 3 50 The server refused it');
     p.page.onDone({ released: 1, credits: 120 });
-    assert.deepEqual([p.run(), p.facts().Released, p.facts().Earned, p.body.one('RGM_said').textContent], ['Last release', '1 of 2', '120', '']);
+    assert.deepEqual([p.run(), p.facts().Released, p.facts().Earned, p.body.one('RGM_why').textContent], ['Last release', '1 of 2', '120', '']);
     assert.ok(p.body.all('BEAST_button').find(b => b.textContent === 'Stop').classList.contains('RGM_off'));
-    assert.ok(p.body.one('RGM_said').classList.contains('RGM_off'), 'no empty line under the credits');
+    assert.ok(p.body.one('RGM_why').classList.contains('RGM_off'), 'no empty line under the credits');
     // Lua's new list: a is gone, b is still there
     p.page.onGroups({ groups: [group('b', { animals: 3, credits: undefined })] });
     assert.deepEqual([p.row(0), p.row(1)], ['Oryx [Mixed] 6 120 Released', 'Oryx [Mixed] 3 50 The server refused it'], 'results stay in sight; a reward left out is kept');
-    assert.equal(p.body.one('RGM_title').textContent, '1 Release Group');
+    assert.equal(p.count(), 'Release Groups 1 group');
     p.click(0);
     assert.deepEqual(p.on(), [], 'a released group can\'t be picked');
-    p.button('All').fire('click');
+    assert.deepEqual(p.body.all('RGM_rowLine').map(l => l.one('RGM_tick').classList.contains('RGM_noTick')), [true, false], 'and has no box');
+    p.all();
     assert.deepEqual(p.on(), [1], 'one that failed can');
     p.button('Release').fire('click');
     assert.deepEqual([p.asked.at(-1), p.row(1)], [['RGM_Release', 'b', false], 'Oryx [Mixed] 3 50'], 'and its old mark goes');
@@ -170,15 +188,15 @@ test('a group this reserve no longer takes stays in sight with its reason', () =
 test('Stop asks once; the run\'s end says why it ended', () => {
     for (const [why, words] of [['stopped', 'Stopped'], ['silent', 'The game gave no answer']]) {
         const p = open();
-        p.button('All').fire('click');
+        p.all();
         p.button('Release').fire('click');
         p.page.onGroup({ id: 'a', state: 'releasing' });
         p.button('Stop').fire('click');
         p.button('Stopping').fire('click');
         assert.deepEqual(p.asked.slice(2), [['RGM_Stop', 1]]);
         p.page.onDone({ released: 0, credits: 0, why });
-        assert.equal(p.body.one('RGM_said').textContent, words);
-        assert.equal(p.body.one('RGM_said').classList.contains('RGM_off'), false);
+        assert.equal(p.body.one('RGM_why').textContent, words);
+        assert.equal(p.body.one('RGM_why').classList.contains('RGM_off'), false);
         assert.equal(p.row(0), 'Oryx [Mixed] 6 100', 'a group without a result has no mark');
         assert.equal(p.facts().Released, '0 of 2');
     }
@@ -186,7 +204,7 @@ test('Stop asks once; the run\'s end says why it ended', () => {
 
 test('opened again: the results go; in a run everything stays', () => {
     const p = open();
-    p.button('All').fire('click');
+    p.all();
     p.button('Release').fire('click');
     p.page.onGroup({ id: 'a', state: 'releasing' });
     p.page.onGroup({ id: 'a', state: 'released', credits: 100 });
@@ -202,7 +220,7 @@ test('opened again: the results go; in a run everything stays', () => {
 
 test('groups turned away at their turn count as well', () => {
     const p = open({ groups: [group('a'), group('b'), group('c')] });
-    p.button('All').fire('click');
+    p.all();
     p.button('Release').fire('click');
     p.page.onGroup({ id: 'a', state: 'failed', why: 'No longer in storage' });
     p.page.onGroup({ id: 'b', state: 'releasing' });
@@ -213,7 +231,7 @@ test('groups turned away at their turn count as well', () => {
 
 test('a run that ends with the page shut, as with the cutscene: its results wait for the player, once', () => {
     const p = open({ cutscene: true });
-    p.button('All').fire('click');
+    p.all();
     p.button('Release').fire('click');
     p.page.hide();
     p.page.onGroup({ id: 'a', state: 'releasing' });
@@ -238,7 +256,7 @@ test('a run this page didn\'t start ends with nothing released: an empty bar', (
 
 test('buttons and rows are changed in place, so a press isn\'t lost', () => {
     const p = open();
-    p.button('All').fire('click');
+    p.all();
     p.button('Release').fire('click');
     p.page.onGroup({ id: 'a', state: 'releasing' });
     const before = [...p.rows(), p.button('Stop')];

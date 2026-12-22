@@ -1,16 +1,22 @@
 // The pieces the pages are made of, in the game's look, on BEAST's shared classes (fieldkit.css).
-// After Zoo Breeding Master's. No game imports, so Node tests it.
+// After Zoo Breeding Master's, and the check box after Trade Center Master's. No game imports, so Node
+// tests it.
 import { fitTextEm, textEm } from './text.js';
 
 export const RECHECK_MS = [0, 60, 250, 800];    // the game lays a new box out later: measure again then
 export const WHEEL_PX = 90;
 const THUMB_MIN = 0.2;
 const SPARE_EM = 0.1;                           // the font's widths are within about 1%
+const TIP_REM = 28;                             // rgm.css's widest tooltip
+const SEARCH_MS = 250;                          // after the last key
 
 // Lua's empty table can arrive as an object
 export const listOf = v => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []));
 export const number = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const counted = (n, one) => `${number(n)} ${one}${n === 1 ? '' : 's'}`;
+
+// The game's colors for a gene: under a third is bad, from two thirds good
+export const levelOf = v => (v < 0.33 ? 'BEAST_bad' : v >= 0.66 ? 'BEAST_good' : 'BEAST_warn');
 
 // The scrollbar's thumb, as shares of its track
 export function thumbOf(view, total, top) {
@@ -48,6 +54,7 @@ export function createUi(env) {
     // boxes stay on the page to measure it. Until they are laid out they read 0, and 1 stands: the
     // least there can be, so no text runs over.
     let emPerRem = 1;
+    let remPx = 18;
     let probes = null;
     function measure(host) {
         if (!probes) {
@@ -55,14 +62,22 @@ export function createUi(env) {
             add(host, ...probes);
         }
         const [r, m] = probes.map(e => (e.getBoundingClientRect ? e.getBoundingClientRect().width : 0));
-        if (r > 0 && m > 0) emPerRem = r / m;
+        if (r > 0 && m > 0) {
+            emPerRem = r / m;
+            remPx = r / 10;
+        }
         return emPerRem;
     }
     const fit = (text, rem, weight = 'regular') => fitTextEm(text, rem * emPerRem - SPARE_EM, weight);
 
-    // One tooltip, under what the mouse is over
+    // One tooltip, under what the mouse is over, or over it in the page's lowest quarter
     let tip = null;
-    const hideTip = () => { if (tip) setClass(tip, 'RGM_tipOn', false); };
+    let tipOf = null;       // what it is of, while it shows
+    const hideTip = () => {
+        if (tip) setClass(tip, 'RGM_tipOn', false);
+        tipOf = null;
+    };
+    const onPage = e => { while (e && e !== doc.body) e = e.parentNode; return !!e; };
     function addTip(target, words) {
         target.addEventListener('mouseenter', () => {
             const text = words();
@@ -70,14 +85,22 @@ export function createUi(env) {
             if (!tip) {
                 tip = el('RGM_tip');
                 doc.body.appendChild(tip);
+                // A part drawn anew under the mouse says nothing when the mouse leaves it
+                doc.body.addEventListener('mousemove', () => { if (tipOf && !onPage(tipOf)) hideTip(); });
             }
             tip.textContent = text;
             const r = target.getBoundingClientRect ? target.getBoundingClientRect() : null;
-            if (r) {
-                tip.style.left = `${Math.round(r.left)}px`;
-                tip.style.top = `${Math.round(r.bottom + 4)}px`;
+            const page = doc.body.getBoundingClientRect ? doc.body.getBoundingClientRect() : null;
+            if (r && page) {
+                const over = r.bottom > page.top + page.height * 0.75;
+                tip.style.top = over ? 'auto' : `${Math.round(r.bottom + 4)}px`;
+                tip.style.bottom = over ? `${Math.round(page.bottom - r.top + 4)}px` : 'auto';
+                // Its own box isn't laid out yet, so its width comes from its words
+                const wide = Math.min(TIP_REM, textEm(text, 'regular') / emPerRem + 1.2) * remPx;
+                tip.style.left = `${Math.round(Math.max(page.left, Math.min(r.left, page.right - wide)))}px`;
             }
             setClass(tip, 'RGM_tipOn', true);
+            tipOf = target;
         });
         target.addEventListener('mouseleave', hideTip);
         target.addEventListener('mousedown', hideTip);
@@ -109,6 +132,67 @@ export function createUi(env) {
                 setClass(root, 'BEAST_disabled', off);
             },
         };
+    }
+
+    // The game's check box. set(on) changes it in place
+    function tickBox() {
+        const root = el('RGM_tick'), fill = el('RGM_tickFill');
+        add(root, add(el('RGM_tickBox'), el('RGM_tickFrame'), fill));
+        return { root, set: on => setClass(fill, 'RGM_ticked', on) };
+    }
+
+    // A species' picture in a circle, before its name
+    function portrait(picture) {
+        const e = el('RGM_portrait');
+        e.style.backgroundImage = `url(/${picture})`;
+        return e;
+    }
+
+    // The game's search field. set(text) runs a moment after the last key. Enter and Esc take the caret out
+    // and keep the text, as the game's do
+    function search(prompt, set) {
+        const root = el('RGM_search');
+        const input = doc.createElement('input');
+        input.className = 'RGM_searchInput';
+        input.type = 'text';
+        input.value = '';
+        input.maxLength = 40;
+        const wipe = el('RGM_searchClear');
+        const back = el('RGM_searchFill'), frame = el('RGM_searchFrame'), words = el('RGM_searchPrompt', prompt);
+        add(root, back, frame, el('RGM_searchIcon'), words, input, wipe);
+        let last = '', seq = 0;
+        const mark = () => {
+            for (const e of [back, words, wipe]) setClass(e, 'RGM_hasText', !!input.value);
+        };
+        const apply = () => {
+            seq += 1;
+            mark();
+            if (input.value === last) return;
+            last = input.value;
+            set(last);
+        };
+        input.addEventListener('input', () => {
+            mark();
+            seq += 1;
+            const mine = seq;
+            env.setTimeout(() => { if (mine === seq) apply(); }, SEARCH_MS);
+        });
+        input.addEventListener('keydown', e => {
+            const enter = e.key === 'Enter' || e.keyCode === 13;
+            if (!enter && e.key !== 'Escape' && e.keyCode !== 27) return;
+            e.stopPropagation();
+            if (enter) apply();
+            input.blur();
+        });
+        // The game restyles only what a class is set on, so each part gets it
+        const focus = on => { for (const e of [root, back, frame]) setClass(e, 'RGM_focused', on); };
+        input.addEventListener('focus', () => focus(true));
+        input.addEventListener('blur', () => focus(false));
+        wipe.addEventListener('click', () => {
+            input.value = '';
+            apply();
+        });
+        return root;
     }
 
     // A box that scrolls by the wheel, with the game's scrollbar while its content is taller
@@ -146,5 +230,5 @@ export function createUi(env) {
         };
     }
 
-    return { el, add, clear, setText, setClass, icon, measure, fit, addTip, hideTip, textBox, button, scroller, widthOf: textEm };
+    return { el, add, clear, setText, setClass, icon, measure, fit, addTip, hideTip, textBox, button, tickBox, portrait, search, scroller };
 }
