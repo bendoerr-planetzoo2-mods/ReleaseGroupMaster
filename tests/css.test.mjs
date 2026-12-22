@@ -21,6 +21,11 @@ test('only what the game\'s page engine supports', () => {
     assert.deepEqual(rules.filter(d => /#[0-9a-f]{3,6}\b/i.test(d)), [], 'the game\'s colours only by their variables');
 });
 
+test('every rule closes before the next one opens', () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.deepEqual(bare.replace(/[^{}]/g, '').replace(/\{\}/g, ''), '');
+});
+
 test('a hidden part stays hidden whatever its own display', () => {
     assert.match(css.trim(), /\.RGM_off \{\s*display: none;\s*\}$/);
 });

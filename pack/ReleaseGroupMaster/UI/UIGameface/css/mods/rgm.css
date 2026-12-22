@@ -512,6 +512,7 @@
 }
 .RGM_remove:hover {
   opacity: 1;
+}
 
 /* last, so it wins over a part's own display */
 .RGM_off {
