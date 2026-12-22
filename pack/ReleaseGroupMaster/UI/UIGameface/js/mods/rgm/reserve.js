@@ -1,0 +1,243 @@
+// The Reserve Release page: the finished groups this reserve takes, which ones to release, and how the
+// release goes. The releasing itself is Lua's (rgm.reserve.lua). No game imports, so Node tests it.
+import { counted, createUi, listOf, number, RECHECK_MS } from './ui.js';
+
+const CREDITS = 'img/icons/Icon_ConservationCredits.svg';
+const TICK = 'img/icons/Icon_Tick.svg';
+// The room for the texts: the columns' widths in rgm.css, less their padding
+export const ROOM = { Species: 13, Type: 11, State: 13.1 };
+
+// The game's picture of a species: the male's, or the one picture of a fish that lives in shoals
+export const portraitOf = (species, type) => `img/AnimalThumbnails/Textures/thumbnail_${species}_${/Shoal/.test(type) ? 'u' : 'm'}_normal.png`;
+
+// env: { document, body, ask(event, ...values), hide(), cutscene(), names: { species(row), type(row) },
+//        setTimeout }
+export function createReserve(env) {
+    const ui = createUi(env);
+    const { el, add } = ui;
+    let rows = [];          // in the order shown
+    let others = 0;         // finished groups this reserve doesn't take
+    let note = 'Loading';   // instead of the rows, while there are none
+    let run = null;         // { total, at, had, released, credits, stopping } while Lua releases
+    let last = null;        // the last run: { total, released, credits, why, unseen }
+    let shown = false;
+
+    const rowOf = id => rows.find(r => r.id === id);
+    const picked = () => rows.filter(r => r.picked);
+    const free = r => !run && !r.gone;
+
+    // ----- the page, built once and changed in place
+    const main = el('RGM_main');
+    const left = el('RGM_left BEAST_pane'), right = el('RGM_right');
+    const title = el('RGM_title');
+    const all = ui.button('BEAST_secondary RGM_small', () => pickAll(true));
+    const none = ui.button('BEAST_secondary RGM_small', () => pickAll(false));
+    all.set({ label: 'All' });
+    none.set({ label: 'None' });
+    const head = add(el('BEAST_tableHead RGM_head BEAST_label'), el('BEAST_cell RGM_cTick'), el('BEAST_cell RGM_cPicture'), el('BEAST_cell RGM_cSpecies', 'Species'),
+        el('BEAST_cell RGM_cType', 'Release Group'), el('BEAST_cell RGM_cAnimals', 'Animals'), el('BEAST_cell RGM_cCredits', 'Reward'), el('BEAST_cell RGM_cState'));
+    const well = ui.scroller('RGM_well');
+    const empty = el('RGM_empty BEAST_soft');
+    const foot = el('RGM_foot BEAST_soft');
+    add(left, add(el('RGM_top'), title, all.root, none.root), head, well.root, foot);
+
+    const fact = (label, withIcon) => {
+        const value = el('BEAST_strong');
+        const root = add(el('RGM_fact'), el('BEAST_soft', label), add(el('RGM_value'), withIcon ? ui.icon(CREDITS, 'RGM_coin') : null, value));
+        return { root, set: text => ui.setText(value, text) };
+    };
+    const groups = fact('Release Groups'), animals = fact('Animals'), reward = fact('Reward', true);
+    const go = ui.button('RGM_go', () => release());
+    const runTitle = el('BEAST_title');
+    const fill = el('RGM_fill');
+    const released = fact('Released'), earned = fact('Earned', true);
+    const said = el('RGM_said');
+    const stop = ui.button('BEAST_secondary RGM_go', () => {
+        if (!run) return;
+        run.stopping = true;
+        env.ask('RGM_Stop', 1);
+        paint();
+    });
+    const runPane = add(el('RGM_run BEAST_pane'), runTitle, add(el('RGM_track'), fill), released.root, earned.root, said, stop.root);
+    add(right, add(el('BEAST_pane'), el('BEAST_title', 'Selected'), groups.root, animals.root, reward.root, go.root), runPane);
+    add(main, left, right);
+    env.body.appendChild(main);
+
+    function buildRow(r) {
+        r.root = el('BEAST_row RGM_row');
+        r.tick = ui.icon(TICK, 'RGM_tick');
+        r.picture = el('RGM_picture');
+        r.picture.style.backgroundImage = `url(/${portraitOf(r.species, r.type)})`;
+        r.names = [ui.textBox('BEAST_strong', ROOM.Species, 'bold'), ui.textBox('', ROOM.Type)];
+        r.names[0].set(r.speciesName);
+        r.names[1].set(r.typeName);
+        r.worth = el('BEAST_strong');
+        r.said = ui.textBox('RGM_state', ROOM.State);
+        add(r.root, add(el('BEAST_cell RGM_cTick'), r.tick), add(el('BEAST_cell RGM_cPicture'), r.picture), add(el('BEAST_cell RGM_cSpecies'), r.names[0].root),
+            add(el('BEAST_cell RGM_cType'), r.names[1].root), el('BEAST_cell RGM_cAnimals', number(r.animals)),
+            add(el('BEAST_cell RGM_cCredits'), r.worth, ui.icon(CREDITS, 'RGM_coin')), add(el('BEAST_cell RGM_cState'), r.said.root));
+        r.root.addEventListener('click', () => {
+            if (!free(r)) return;
+            r.picked = !r.picked;
+            paint();
+        });
+    }
+
+    const STATES = { releasing: () => 'Releasing', released: () => 'Released', failed: r => r.why };
+    function paintRow(r) {
+        ui.setClass(r.root, 'BEAST_on', r.picked);
+        ui.setClass(r.root, 'BEAST_off', r.gone);
+        ui.setClass(r.root, 'RGM_free', free(r));
+        ui.setClass(r.tick, 'RGM_ticked', r.picked || r.state === 'released');
+        ui.setClass(r.tick, 'RGM_done', r.state === 'released');
+        ui.setClass(r.said.root, 'BEAST_good', r.state === 'released');
+        ui.setClass(r.said.root, 'BEAST_bad', r.state === 'failed');
+        ui.setText(r.worth, r.credits == null ? '–' : number(r.credits));
+        r.said.set(r.state ? STATES[r.state](r) : '');
+    }
+
+    function paint() {
+        const p = picked();
+        const waiting = rows.filter(r => !r.gone).length;
+        ui.setText(title, rows.length ? counted(waiting, 'Release Group') : 'Release Groups');
+        all.set({ label: 'All', disabled: !!run || !rows.some(r => !r.gone && !r.picked) });
+        none.set({ label: 'None', disabled: !!run || !p.length });
+        for (const r of rows) paintRow(r);
+        ui.setText(foot, others ? `${counted(others, 'group')} ${others === 1 ? 'needs' : 'need'} another reserve` : '');
+        groups.set(number(p.length));
+        animals.set(number(p.reduce((n, r) => n + r.animals, 0)));
+        // One unknown makes the sum unknown
+        reward.set(p.some(r => r.credits == null) ? '–' : number(p.reduce((n, r) => n + r.credits, 0)));
+        go.set({ label: p.length ? `Release ${counted(p.length, 'group')}` : 'Release', disabled: !!run || !p.length });
+        const show = run || last;
+        ui.setClass(runPane, 'RGM_off', !show);
+        ui.setClass(stop.root, 'RGM_off', !run);
+        if (!show) return;
+        ui.setText(runTitle, run ? `Releasing ${number(Math.max(1, run.at))} of ${number(run.total)}` : 'Last release');
+        fill.style.width = `${Math.round((100 * (run ? Math.max(0, run.at - 1) : show.released)) / show.total)}%`;
+        released.set(`${number(show.released)} of ${number(show.total)}`);
+        earned.set(number(show.credits));
+        const why = run ? '' : ({ stopped: 'Stopped', silent: 'The game gave no answer' }[last.why] || '');
+        ui.setText(said, why);
+        // A text once written leaves its line behind when it goes
+        ui.setClass(said, 'RGM_off', !why);
+        stop.set({ label: run && run.stopping ? 'Stopping' : 'Stop', disabled: !run || run.stopping });
+    }
+
+    function draw() {
+        ui.clear(well.content);
+        const by = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+        rows.sort((a, b) => by(a.speciesName, b.speciesName) || by(a.typeName, b.typeName) || (b.credits || 0) - (a.credits || 0) || by(a.id, b.id));
+        for (const r of rows) {
+            if (!r.root) buildRow(r);
+            well.content.appendChild(r.root);
+        }
+        if (!rows.length) well.content.appendChild(empty);
+        ui.setText(empty, note);
+        paint();
+        well.update();
+    }
+
+    function pickAll(on) {
+        if (run) return;
+        for (const r of rows) r.picked = on && !r.gone;
+        paint();
+    }
+
+    function release() {
+        const p = picked();
+        // The last run's marks go
+        for (const r of rows) if (!r.gone) r.state = '';
+        run = { total: p.length, at: 0, had: new Set(), released: 0, credits: 0, stopping: false };
+        last = null;
+        const cutscene = env.cutscene();
+        env.ask('RGM_Release', p.map(r => r.id).join(','), cutscene);
+        paint();
+        // The page would cover the cutscene
+        if (cutscene) env.hide();
+    }
+
+    // ----- from Lua
+    function onGroups(t) {
+        if (t.why) {
+            note = t.why;
+            if (!rows.length) draw();
+            return;
+        }
+        const list = listOf(t.groups);
+        const old = new Map(rows.map(r => [r.id, r]));
+        others = list.filter(g => !g.ok).length;
+        rows = list.filter(g => g.ok).map(g => {
+            const r = old.get(g.id) || { id: g.id, species: g.species, type: g.type, animals: g.animals, speciesName: env.names.species(g), typeName: env.names.type(g), credits: null, picked: false, state: '' };
+            old.delete(g.id);
+            // Lua leaves the reward out just after a release
+            if (g.credits != null) r.credits = g.credits;
+            return r;
+        });
+        // A group with a result stays in sight until the page is opened again
+        for (const r of old.values()) {
+            if (!r.state) continue;
+            r.gone = true;
+            r.picked = false;
+            rows.push(r);
+        }
+        note = others ? 'This reserve takes none of your release groups' : 'No finished release groups';
+        draw();
+    }
+
+    function onGroup(t) {
+        const r = rowOf(t.id);
+        // Lua turns a group away without a word before: its first word is its turn
+        if (run) run.at = run.had.add(t.id).size;
+        if (run && t.state === 'released') {
+            run.released += 1;
+            run.credits += t.credits || 0;
+        }
+        if (r) {
+            r.state = t.state;
+            r.why = t.why;
+            if (t.credits != null) r.credits = t.credits;
+            if (t.state !== 'releasing') r.picked = false;
+            if (t.state === 'released') r.gone = true;
+            if (t.state === 'releasing') well.reveal(r.root);
+        }
+        paint();
+    }
+
+    function onDone(t) {
+        const total = run ? run.total : t.released;
+        run = null;
+        last = { total: Math.max(1, total), released: t.released, credits: t.credits, why: t.why, unseen: !shown };
+        for (const r of rows) if (r.state === 'releasing') r.state = '';
+        paint();
+    }
+
+    function show() {
+        shown = true;
+        if (!run) {
+            // A run that ended with the page shut, as with the cutscene, shows its results first
+            if (last && last.unseen) last.unseen = false;
+            else {
+                rows = rows.filter(r => !r.gone);
+                for (const r of rows) r.state = '';
+                last = null;
+            }
+            env.ask('RGM_List', 1);
+        }
+        draw();
+        // The player's Font Size can have changed, and a page just shown isn't laid out yet
+        for (const ms of RECHECK_MS) {
+            env.setTimeout(() => {
+                ui.measure(main);
+                for (const r of rows) for (const x of [...(r.names || []), ...(r.said ? [r.said] : [])]) x.again();
+            }, ms);
+        }
+    }
+
+    function hide() {
+        shown = false;
+        ui.hideTip();
+    }
+
+    return { show, hide, onGroups, onGroup, onDone };
+}
