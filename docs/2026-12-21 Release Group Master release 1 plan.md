@@ -134,7 +134,7 @@ It uses about eight of the owner's 30 finished groups.
 | c | A refused release has its own message, `CommittedGroupReleased` with `bSuccessful` false | Offline (`editors.animal.releasetowilduimode.lua` 354 to 361) |
 | d | The HUD clears its queue after one try, also when a cutscene is still running, so a second group queued too soon is lost | Offline (`windows.mainhud.lua` 1945 to 1950, 2049 to 2053) |
 | e | The Release Groups screen fills `groups` as it opens (`UpdateAvailableReleaseGroups`), so `creditsValue` may be missing before that | Offline (`startscreen.globe.releasegroupshubmode.lua` 56) |
-| f | The release dialog's animals carry their storage tag, so Keep can be read there | S1 3.2; seen only with no tag set |
+| f | The release dialog's animals carry their storage tag, so Keep can be read there | S1 3.2; seen only with no tag set. **Wrong:** the field is there, but always 0 (S8) |
 | g | The game's compare-mates screen reads a stored animal's genes and listing by its ID (`GetMarketAnimalGenes`, `GetMarketAnimalCompareMatesData`). Zoo Breeding Master uses both in a zoo (its S39) | Proven in a zoo; not tried in the hub |
 | h | The slots are in the screen's data: `groupsInStorage` and `storageCapacity` | Offline (`AnimalMarketReleaseGroups.js`) |
 | i | The game sends a message for each step of a group: `PendingGroupCreated`, `PendingGroupUpdated`, `PendingGroupCommitted`, `CommittedGroupCreated`, `PendingGroupDeleted`, with its ID | Offline (the game's own objectives use three of them; all five names are in the game's program) |
@@ -148,7 +148,7 @@ It uses about eight of the owner's 30 finished groups.
 | b | Is `creditsValue` there before the Release Groups tab is opened? | S3 | RGM asks for the update the tab asks for (6.2 e); failing that, a row shows its reward once released, and there is no total | No. RGM asks for the update, and has to name the reserve first |
 | c | Does a release work while the reserve is paused? | S3 | The run waits until time runs | Yes |
 | d | Do the by-ID reads (6.2 g) work in the hub? | S4 | Animals are matched to Storage's rows, as spec 3.4a says | Yes |
-| e | Can the species with stored animals, and their animals, be read without making a scratch group for each? | S4 | One scratch group a species, made when its plan is asked for | The animals yes; the game's refusals and the storage tag no. So one empty group a species, or one for each sex |
+| e | Can the species with stored animals, and their animals, be read without making a scratch group for each? | S4 | One scratch group a species, made when its plan is asked for | The animals yes; the game's refusals no. The storage tag is in neither place (S8, spec 3.4c). So one empty group a species, or one for each sex |
 | f | Does a scratch group take a slot, and what happens with none free? | S4 | The Planner says how many slots are free, and plans nothing at none | It does, until it is deleted (S6). None free: RGM makes none, as the game's own tab, and says so (tests only) |
 | g | How fast can pair values be read? 0.4 s an animal is proven; 76 of S2's animals take 30 s at that pace | S4 | Species without a diversity limit are planned first; the others arrive as they are measured | Not needed: diversity follows from the genes (spec 3B.6) |
 | h | What does a shoal's second number limit? | S4 | Shoals are left out of release 1, and the species list says so | The shoal's least health. Shoals stay out of release 1 |
@@ -189,6 +189,7 @@ It uses about eight of the owner's 30 finished groups.
 | 9.7 | P3 | No pairs are measured: the page works diversity out from the gene letters. The empty group is made for the game's refusals and the storage tag instead | S4: 6.3 e and g |
 | 9.8 | S5 | Animals tagged Keep, pregnant or sick weren't seen left out, and the plan wasn't held against the finalize window number by number | The player has set no tags, and no line read named a sick or pregnant animal. RGM confirms the finalize window at once |
 | 9.9 | P5 | Form uses the calls below the tab's functions, with its own group's ID, and knows a finished group by `PendingGroupCommitted` | The tab's functions work on the selected group, which the player can change (spec 5.1b) |
+| 9.10 | P3 | The storage tag comes from the Storage tab's list, not from the empty group | S8: the edit window never has it, so animals tagged Keep were planned (spec 3.4c) |
 
 ## 10. Sources
 
