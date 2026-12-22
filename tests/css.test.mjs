@@ -1,0 +1,51 @@
+// The stylesheet: nothing the game's page engine doesn't support, every class used has a style and
+// the other way round, and the columns fit the page
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { ROOM } from '../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/reserve.js';
+
+const UI = new URL('../pack/ReleaseGroupMaster/UI/UIGameface/', import.meta.url);
+const css = readFileSync(new URL('css/mods/rgm.css', UI), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const rules = css.split(/[;{}]/).map(d => d.trim()).filter(d => /^[\w-]+\s*:/.test(d));
+const js = readdirSync(new URL('js/mods/rgm/', UI)).map(f => readFileSync(new URL(`js/mods/rgm/${f}`, UI), 'utf8')).join('\n');
+const lua = readFileSync(new URL('../pack/ReleaseGroupMaster/Main/database.releasegroupmasterluadatabase.lua', import.meta.url), 'utf8');
+
+test('only what the game\'s page engine supports', () => {
+    assert.deepEqual(rules.filter(d => /var\(\s*--[\w-]+\s*,/.test(d)), [], 'no fallback in a var()');
+    assert.deepEqual(rules.filter(d => /^(border|border-color|border-(top|right|bottom|left)|background|font|margin|padding|outline)\s*:/.test(d) && d.includes('var(')), [], 'no variable in a shorthand');
+    assert.deepEqual(css.match(/:(not|last-child|first-child|nth-child|before|after)\b/g), null);
+    assert.deepEqual(rules.filter(d => /^(text-overflow|gap|display:\s*(grid|block))/.test(d)), []);
+    assert.deepEqual(rules.filter(d => /\d(px)\b/.test(d)), [], 'no px');
+    assert.deepEqual(rules.filter(d => /#[0-9a-f]{3,6}\b/i.test(d)), [], 'the game\'s colours only by their variables');
+});
+
+test('a hidden part stays hidden whatever its own display', () => {
+    assert.match(css.trim(), /\.RGM_off \{\s*display: none;\s*\}$/);
+});
+
+test('every class used has a style, and every style a use', () => {
+    const styled = new Set(css.match(/\.RGM_\w+/g).map(c => c.slice(1)));
+    // Not classes: the events between the page and Lua
+    const used = new Set((js.match(/RGM_[A-Za-z]\w*/g) || []).filter(c => !/^RGM_(List|Groups|Group|Release|Done|Stop)$/.test(c)));
+    assert.deepEqual([...used].filter(c => !styled.has(c)).sort(), []);
+    assert.deepEqual([...styled].filter(c => !used.has(c)).sort(), []);
+});
+
+const rem = (cls, name) => Number(css.match(new RegExp(`(?:^|\\})\\s*\\.${cls}\\s*\\{([^}]*)\\}`))[1].match(new RegExp(`(?:^|;)\\s*${name}:\\s*([\\d.]+)rem`))[1]);
+
+test('the columns fit the page', () => {
+    const page = Number(lua.match(/width = (\d+), where = "park"/)[1]);
+    // Less the page's padding, the right side and its gap, the pane's and the well's padding, and the row's edge and padding
+    const room = page - 2 * rem('RGM_main', 'padding') - rem('RGM_right', 'width') - rem('RGM_right', 'margin-left') - 2 * 0.5555555556 - 0.2777777778 - 0.8333333333 - 2 * 0.1111111111 - 2 * 0.2777777778;
+    const sum = ['Tick', 'Picture', 'Species', 'Type', 'Animals', 'Credits', 'State'].reduce((n, c) => n + rem(`RGM_c${c}`, 'width'), 0);
+    assert.ok(sum <= room, `${sum.toFixed(2)}rem of ${room.toFixed(2)}rem`);
+});
+
+test('a text\'s room is its column\'s', () => {
+    const side = 0.2777777778;      // BEAST_cell's padding, each side
+    for (const [c, left] of [['Species', side], ['Type', side], ['State', rem('RGM_cState', 'padding-left')]]) {
+        const has = rem(`RGM_c${c}`, 'width') - left - side;
+        assert.ok(ROOM[c] <= has + 1e-6 && ROOM[c] > has - 0.5, `${c}: ${ROOM[c]}rem of ${has.toFixed(2)}rem`);
+    }
+});

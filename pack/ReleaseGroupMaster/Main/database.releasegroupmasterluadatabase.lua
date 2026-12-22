@@ -31,6 +31,10 @@ local BEASTEntry = {
 			name       = "ReleaseGroupMaster",
 			version    = "0.1.0",
 			needsBEAST = "0.1",
+			overlay    = "ReleaseGroupMaster/UI/ReleaseGroupMasterUI",
+			park       = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/park.js" } },
+			pages      = { { name = "Reserve", title = "RGM Reserve Release", icon = "img/icons/IconReleaseToWild.svg", width = 78, where = "park" } },
+			settings   = { { key = "cutscene", type = "boolean", default = false, help = "Play release cutscene" } },
 			tick       = { where = "park", fn = function() reserve().Tick() end },
 			onWorld    = function(event) reserve().OnWorld(event) end,
 			onPage     = function(view, where)
