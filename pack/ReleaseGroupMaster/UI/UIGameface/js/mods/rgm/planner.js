@@ -77,6 +77,7 @@ export function createPlanner(source, env) {
         s.best = await plan(s, 0);
         const own = fewer([s.best], g => s.problem.worth(g.members));
         s.own = groupsOf(s, own[Math.min(free(), own.length - 1)].groups);
+        s.cut = s.own.length < s.best.groups.length;       // by too few free slots
         s.spare = animals.length - s.best.groups.reduce((n, g) => n + g.members.length, 0);
         s.status = 'ready';
         env.changed('plan');

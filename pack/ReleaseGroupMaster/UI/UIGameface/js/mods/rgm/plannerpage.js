@@ -14,7 +14,7 @@ const SEX = { male: 'img/icons/IconMale.svg', female: 'img/icons/IconFemale.svg'
 export const ROOM = { species: 7.6, type: 17, member: 6.4, line: 16.7 };
 export const percent = v => `${Math.round(v * 100)}%`;
 const LINES = { waiting: () => 'Waiting', reading: () => 'Reading', planning: () => 'Planning', failed: () => 'Not read',
-    ready: s => (s.shown ? counted(s.shown, 'group') : s.own.length ? 'No free slot' : 'No group') };
+    ready: s => (s.shown ? counted(s.shown, 'group') : s.own.length || s.cut ? 'No free slot' : 'No group') };
 
 // env: { document, body, setTimeout }; planner: planner.js's
 export function createPlannerPage(planner, env) {
@@ -147,7 +147,7 @@ export function createPlannerPage(planner, env) {
         const one = chosen ? list[0] : null;
         if (!cards.length) {
             const busy = state.status === 'loading' || list.some(s => s.status !== 'ready' && s.status !== 'failed');
-            const words = state.status === 'failed' ? state.why : one && one.status === 'failed' ? one.why : busy ? 'Planning' : 'No release group can be made';
+            const words = state.status === 'failed' ? state.why : one && one.status === 'failed' ? one.why : busy ? 'Planning' : list.some(s => s.cut) ? 'No free slots' : 'No release group can be made';
             groupsWell.content.appendChild(el('RGM_empty BEAST_soft', words));
         }
         const n = cards.reduce((a, c) => a + c.group.animals.length, 0);

@@ -86,6 +86,10 @@ local function createData(sName)
 	return smallTable({ "releaseGroupsData", "createGroupData", sName })
 end
 
+local function count(sKey)
+	return tonumber(game().Value(TAB, sKey)) or 0
+end
+
 local function answer(tJob, t)
 	if tJob.fnDeaf ~= nil then
 		tJob.fnDeaf()
@@ -160,8 +164,8 @@ STAGES.species = function(tJob)
 		tJob.i = tJob.i + 1
 		local s = tAll[tJob.i]
 		if s == nil then
-			answer(tJob, { species = tJob.tList, used = tonumber(game().Value(TAB, "groupsInStorage")) or 0,
-				total = tonumber(game().Value(TAB, "storageCapacity")) or 0, pause = tJob.nPause })
+			answer(tJob, { species = tJob.tList, used = count("groupsInStorage"),
+				total = count("storageCapacity"), pause = tJob.nPause })
 			return
 		end
 		-- The game counts the player's own listings on the Market too
@@ -268,8 +272,12 @@ STAGES.needs = function(tJob)
 end
 
 -- Which types to make an empty group of: one that takes both sexes, or one for each. None if the species
--- has too few animals for any group
+-- has too few animals for any group, or if every slot is taken: the game's own tab makes none then
 STAGES.groups = function(tJob)
+	if count("groupsInStorage") >= count("storageCapacity") then
+		answer(tJob, { animals = tJob.tAnimals, types = tJob.tTypes })
+		return
+	end
 	local tHave, tOf = { males = 0, females = 0 }, {}
 	for _, a in ipairs(tJob.tAnimals) do
 		if not a.listed then

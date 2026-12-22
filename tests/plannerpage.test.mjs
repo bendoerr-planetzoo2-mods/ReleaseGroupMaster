@@ -114,6 +114,14 @@ test('no free slot: said on the species and on the group', async () => {
     assert.equal(p.cart().length, 1, 'and a click does nothing');
 });
 
+test('every slot taken: not one group, and that is why', async () => {
+    const p = await open({ Bear: { animals: animals('b', 4) }, Wolf: { animals: animals('w', 1) } }, { used: 100 });
+    assert.deepEqual(p.species().slice(1), ['Bear No free slot 4', 'Wolf No group 1']);
+    assert.equal(p.body.one('RGM_empty').textContent, 'No free slots');
+    p.pick('Wolf');
+    assert.equal(p.body.one('RGM_empty').textContent, 'No release group can be made');
+});
+
 test('Form: each group\'s end is told, and Stop shows while it runs', async () => {
     let let1;
     const gate = new Promise(r => { let1 = r; });
