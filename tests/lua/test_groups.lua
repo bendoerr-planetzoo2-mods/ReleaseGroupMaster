@@ -65,7 +65,7 @@ local wild = {
 	end,
 	SaveChangesToPendingReleaseGroup = function(_, s)
 		note("save " .. s)
-		soon(G.nAnswer, function() G.tPending[s] = G.tEdits[s] end)
+		soon(G.nAnswer, function() G.tPending[s] = G.tEdits[s] message("PendingGroupUpdated", s) end)
 	end,
 	UpdatePendingGroupCommitModalContext = function(_, s) note("open " .. s) end,
 	CommitPendingReleaseGroup = function(_, s)
@@ -75,14 +75,12 @@ local wild = {
 				return
 			end
 			if G.nError then
-				Groups.OnServerError(G.nError, G.sError, 40)
+				Groups.OnServerError(G.nError, G.sError, 49)
 				return
 			end
 			G.tPending[s] = nil
-			if not G.bNoCreated then
-				message("CommittedGroupCreated", "guid-1")
-			end
-			message("PendingGroupCommitted", s)
+			-- As the game does it: with the finished group's new ID, not with s
+			message("PendingGroupCommitted", "guid-1")
 		end)
 	end,
 	DeletePendingReleaseGroup = function(_, s)
@@ -170,10 +168,6 @@ open({ nAnswer = 3 })
 fnMake("k", "Oryx", 3, "a,b")
 run(23)
 ended("RGM_Made k ok guid-1", "a slow game")
-open({ bNoCreated = true })
-fnMake("k", "Oryx", 3, "a,b")
-run(5)
-ended("RGM_Made k ok", "finalized without its new ID told")
 
 -- What can go wrong
 open({ bFull = true })
@@ -218,7 +212,7 @@ check(#G.tLog == 0, "nothing is begun then")
 open()
 fnMake("k", "Oryx", 3, "a,b")
 run(0.5)
-Groups.OnServerError(5)
+Groups.OnServerError(5, nil, 49)
 run(6)
 ended("RGM_Made k ok guid-1", "an earlier error")
 
@@ -313,7 +307,7 @@ ended("RGM_Made k ok guid-1", "another request's error: the group is finished af
 open({ bSilent = true })
 fnMake("k", "Oryx", 3, "a,b")
 run(1.6)
-Groups.OnServerError(5)
+Groups.OnServerError(5, nil, 49)
 G.tPending["G#172"] = nil
 run(5)
 ended("RGM_Made k failed: An animal is listed on the Market", "refused, and the group is gone already")

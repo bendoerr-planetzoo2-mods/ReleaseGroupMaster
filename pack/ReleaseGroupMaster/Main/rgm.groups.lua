@@ -26,10 +26,10 @@ local math     = global.math
 local Groups = module(...)
 
 local ANSWER_S     = 10     -- the game answers in well under a second; the server in a few
-local REFUSED_S    = 2      -- a server error can be another request's: the group may still be finished
 local STEP_S       = 0.2    -- between animals: the pace seen to work
 local FRAME_MOST_S = 0.5    -- a longer frame counts as this much
-local LISTED       = 5      -- the server's error when an animal is listed on the Market
+local FINALIZE     = 49     -- the server's number for finalizing, in its errors
+local LISTED       = 5      -- its error when an animal is listed on the Market. It can also be 13, as for other refusals
 
 local NEEDS = { "StartEditingPendingReleaseGroup", "ChangePendingReleaseGroupAnimalSelection", "SaveChangesToPendingReleaseGroup",
 	"UpdatePendingGroupCommitModalContext", "CommitPendingReleaseGroup", "GetSelectedHUBReleaseGroup" }
@@ -133,7 +133,7 @@ STAGES.save = function(tJob, _, bLate)
 		return
 	end
 	local o = tJob.tOwn
-	if game().Value(SELECTED, "disableCommitGroup") == false then
+	if o.bSaved and game().Value(SELECTED, "disableCommitGroup") == false then
 		stage(tJob, "finalize")
 		o.bFinalizing = true
 		wild():UpdatePendingGroupCommitModalContext(o.sId)
@@ -145,10 +145,10 @@ end
 
 STAGES.finalize = function(tJob, _, bLate)
 	local o = tJob.tOwn
-	if o.bCommitted or o.sMade ~= nil then
+	if o.sMade ~= nil then
 		answer(tJob, true)
 		game().Forget(o)
-	elseif tJob.sError ~= nil and G.nTime - tJob.nErrorAt >= REFUSED_S then
+	elseif tJob.sError ~= nil then
 		failed(tJob, tJob.sError)
 	elseif bLate then
 		-- The server may still finish it, so it isn't deleted
@@ -205,10 +205,9 @@ Groups.OnLeave = function()
 end
 
 -- The server's error, from BEAST
-Groups.OnServerError = function(nCode, sName)
+Groups.OnServerError = function(nCode, sName, nRequest)
 	local tJob = G.tJob
-	if tJob ~= nil and tJob.sStage == "finalize" and tJob.sError == nil then
-		tJob.nErrorAt = G.nTime
+	if tJob ~= nil and tJob.sStage == "finalize" and tonumber(nRequest) == FINALIZE then
 		tJob.sError = tonumber(nCode) == LISTED and "An animal is listed on the Market"
 			or ("The server refused it (" .. (sName and (sName .. ", ") or "") .. "code " .. tostring(nCode) .. ")")
 	end
