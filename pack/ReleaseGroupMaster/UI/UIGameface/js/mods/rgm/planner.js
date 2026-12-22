@@ -12,7 +12,7 @@ const MEANS = ['longevity', 'fertility', 'immunity'];
 const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
 
 // source: {
-//   species() -> promise of { species: [{ id, name, picture }], slots: { used, total } },
+//   species() -> promise of { species: [{ id, name, picture, reserves }], slots: { used, total } },
 //   read(id) -> promise of { animals: [{ id, name, female, stage, genes, exhibit, out, away }], types, pairs(a, b) },
 //       one at a time; out is why an animal can't be planned, or null; away: it isn't in storage now; a
 //       type is model.js's with a name

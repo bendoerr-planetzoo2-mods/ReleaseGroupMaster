@@ -134,13 +134,17 @@ api = {
 		GetDataStoreContextAsTable = function(c)
 			local s = string.match(c, "[^/]+$")
 			if string.find(c, "unselected/Animal_", 1, true) then return G.tWindow and G.tWindow[s] end
+			if c == "hubAnimalsData/wildAreas" then
+				return { x = { wildAreaUID = 1, wildAreaName = "[Tanzania]" }, y = { wildAreaUID = 5, wildAreaName = "[Rift]" } }
+			end
 			check(s == "animals" or s == "groupTypes" or s == "requirements", "only the create window's small lists are read whole: " .. c)
 			if s ~= "animals" then return G.tCreate[s] end
 			G.nReadAll = (G.nReadAll or 0) + 1
 			if G.bNoSpecies then return nil end
 			local t = {}
 			for sId in pairs(G.tSpecies) do
-				t["animal_" .. sId] = { id = sId, label = "[Animal_" .. sId .. "]", thumbnail = "Thumbnail_" .. sId, isLocked = G.sLocked == sId }
+				t["animal_" .. sId] = { id = sId, label = "[Animal_" .. sId .. "]", thumbnail = "Thumbnail_" .. sId, isLocked = G.sLocked == sId,
+					suitability = { suitableWildAreas = sId == "Oryx" and { 1, not G.bNoName and 5 or 9 } or {} } }
 			end
 			return t
 		end,
@@ -195,6 +199,7 @@ local t = tSent[1] and tSent[1][2]
 check(#tSent == 1 and tSent[1][1] == "RGM_SpeciesList" and t.why == nil, "one answer")
 is(t.species[1].id .. " " .. t.species[2].id .. " " .. #t.species, "Fish Oryx 2", "the species with animals, by ID")
 check(t.species[2].name == "[Animal_Oryx]" and t.species[2].picture == "Thumbnail_Oryx" and t.species[2].locked == false, "a species' name and picture")
+is(table.concat(t.species[2].reserves, "+") .. " " .. #t.species[1].reserves, "[Rift]+[Tanzania] 0", "the wildlife reserves that suit it")
 check(t.used == 22 and t.total == 100 and t.pause == 1.5, "the slots, and the pause between actions")
 is(log(), "", "no species or type is picked for the list")
 G.tSpecies.Fish.fish1.bForSale = true
@@ -202,6 +207,10 @@ tOn.RGM_Species(1)
 run(1)
 check(#tSent[2][2].species == 1, "a species with only animals on the Market isn't listed")
 check(G.nReadAll == 1 and #tSent == 2, "the game's list of species is read once a session")
+open({ bNoName = true })
+tOn.RGM_Species(1)
+run(1)
+check(tSent[1][2].species[2].reserves == nil, "a reserve without a name isn't left out in silence")
 open({ sLocked = "Oryx" })
 tOn.RGM_Species(1)
 run(1)

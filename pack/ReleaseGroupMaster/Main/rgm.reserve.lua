@@ -113,16 +113,20 @@ local function rewardsKnown()
 end
 
 local function sendList(bCredits)
-	local tRows = {}
+	-- Groups of one species suit the same reserves
+	local tRows, tSuits = {}, {}
 	for sId, g in pairs(wild():GetReleaseGroupUIData()) do
+		local sSpecies = g.sSpeciesNameId
+		tSuits[sSpecies] = tSuits[sSpecies] or game().ReservesOfGroup(sId)
 		tRows[#tRows + 1] = {
 			id = sId,
-			species = g.sSpeciesNameId,
+			species = sSpecies,
 			speciesName = g.sSpeciesLoc,
 			type = g.sSocialGroupLoc,
 			animals = #(g.tAnimals or {}),
 			ok = g.bCanBeReleased == true,
 			credits = bCredits and creditsOf(sId) or nil,
+			reserves = tSuits[sSpecies],
 		}
 	end
 	table.sort(tRows, function(a, b) return a.id < b.id end)
@@ -226,7 +230,7 @@ STAGES.pick = function(tRun)
 		return
 	end
 	if g.bCanBeReleased ~= true then
-		failed(tRun, "This reserve doesn't take it")
+		failed(tRun, "Not for this reserve")
 		return
 	end
 	tRun.nReward, tRun.bReleased, tRun.sError, tRun.bCutsceneOver = nil, nil, nil, false

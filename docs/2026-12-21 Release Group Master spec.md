@@ -40,6 +40,8 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 | Slots | One line, as ZBM's Storage: the used slots, the cart's in pink. Red when all are taken |
 | Cart | The groups chosen, as TCM's cards of selected animals: a click on one takes it out. Totals (groups, animals), Clear, and Form at the foot |
 
+3.1a. **A species' heading** in the middle also names the wildlife reserves that suit it (4.5).
+
 3.2. **A proposed group** shows its species, group type (the species' own name for it, 3.6), members (name, sex, age, gene score), the group's average score, and its averages against the type's limits. Longevity, fertility and immunity have the game's colors for a gene, as on TCM's desks; the game has none for the diversity.
 
 3.3. **The plan rule,** in this order:
@@ -145,7 +147,7 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 ## 4. Reserve Release (park page)
 
 4.1. **Layout:** a BEAST park page, in TCM's look.
-- **The list:** every finished group the game says this reserve can take (`bCanBeReleased`, read in the park, S1 3.16). Each row: species, type, animals, reward (`creditsValue`), and a check box before it, as on TCM's desks.
+- **The list:** every finished group the game says this reserve can take (`bCanBeReleased`, read in the park, S1 3.16). Each row: species, type, animals, reward (`creditsValue`), the wildlife reserves that suit it (4.5), and a check box before it, as on TCM's desks.
 - **Controls:** the heading's check box picks every group, or none when all are picked. Release, with the count and the total reward, at the right side's foot; Stop takes its place during a run.
 
 4.2. **Release** releases the checked groups one after another through the park engine (5.2). Each row ends "Released" with the reward the server sent (`CommittedGroupRewardCC`), or the reason it stopped. Stop ends the run after the group in progress.
@@ -161,7 +163,16 @@ Status: draft 7: what sessions S3 to S5 showed in the game: each animal has to m
 
 4.3a. **Play release cutscene** is a setting, off by default. When it is on, the game's cutscene, autosave and pop-up run as they do without RGM, one group after another.
 
-4.4. **Groups this reserve doesn't accept** are not listed; a line says how many there are ("12 groups need another reserve").
+4.4. **Groups this reserve doesn't take** are listed below the others, faint and without a check box, with the reserves that suit them.
+
+4.5. **The wildlife reserves that suit a group** depend on its species alone. Two ways to them:
+
+| Where | How |
+|---|---|
+| The Planner, per species | The game lists them as numbers (`suitability.suitableWildAreas` on each species in `createGroupData.animals`), and the numbers' names in `hubAnimalsData.wildAreas`. Those names are there only once Animal Trading & Storage has been opened (proven) |
+| Reserve Release, per group | The check the game's map makes: `IsReleaseGroupCompatibleWithWildAreaType(group, reserve)` for each reserve of the career's scenarios (`sWildAreaName`, `label`). It needs no visit to the hub |
+
+Both agreed with the game's own "Suitable Wildlife Reserves" for the two species tried. Of 105 species, 59 suit one to three of the game's six reserves; the other 46 go only to Conservation Projects or Quick Release (offline, S1's dump).
 
 ## 5. The engines
 

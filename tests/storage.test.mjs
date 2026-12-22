@@ -5,7 +5,7 @@ const { createStorage, diversityOf } = await import('../pack/ReleaseGroupMaster/
 
 function open() {
     const on = {}, asked = [];
-    const names = { '[Animal_Oryx]': 'Gemsbok', '[WildTerritory_SocialGroupType_Mixed]': 'Mixed Group' };
+    const names = { '[FrontEndMenu_ScenarioName_Career_Wild_06]': 'Tanzania Reserve', '[Animal_Oryx]': 'Gemsbok', '[WildTerritory_SocialGroupType_Mixed]': 'Mixed Group' };
     const source = createStorage({ engine: { on: (e, fn) => { on[e] = fn; }, trigger: (...a) => asked.push(a) }, translate: t => names[t] || t });
     return { source, asked, say: (e, t) => on[e](t) };
 }
@@ -23,10 +23,11 @@ test('the species with animals, their pictures, the slots and the pause', async 
     const p = open();
     const answer = p.source.species();
     assert.deepEqual(p.asked, [['RGM_Species', 1]]);
-    p.say('RGM_SpeciesList', { species: [{ id: 'Oryx', name: '[Animal_Oryx]', picture: 'Thumbnail_Oryx_m_normal', locked: false }, { id: 'Red_Fox', name: '[Animal_Red_Fox]', picture: 'Thumbnail_Red_Fox_m_normal' }], used: 22, total: 100, pause: 4 });
+    p.say('RGM_SpeciesList', { species: [{ id: 'Oryx', name: '[Animal_Oryx]', picture: 'Thumbnail_Oryx_m_normal', locked: false, reserves: ['[FrontEndMenu_ScenarioName_Career_Wild_06]', '[FrontEndMenu_ScenarioName_Career_Wild_07]'] }, { id: 'Fish', name: '[Animal_Fish]', picture: 'Thumbnail_Fish', reserves: {} }, { id: 'Red_Fox', name: '[Animal_Red_Fox]', picture: 'Thumbnail_Red_Fox_m_normal' }], used: 22, total: 100, pause: 4 });
     assert.deepEqual(await answer, { slots: { used: 22, total: 100 }, species: [
-        { id: 'Oryx', name: 'Gemsbok', picture: 'img/AnimalThumbnails/Textures/thumbnail_Oryx_m_normal.png' },
-        { id: 'Red_Fox', name: 'Red Fox', picture: 'img/AnimalThumbnails/Textures/thumbnail_Red_Fox_m_normal.png' }] });
+        { id: 'Oryx', name: 'Gemsbok', picture: 'img/AnimalThumbnails/Textures/thumbnail_Oryx_m_normal.png', reserves: ['Tanzania Reserve', 'Career Wild 07'] },
+        { id: 'Fish', name: 'Fish', picture: 'img/AnimalThumbnails/Textures/thumbnail_Fish.png', reserves: [] },
+        { id: 'Red_Fox', name: 'Red Fox', picture: 'img/AnimalThumbnails/Textures/thumbnail_Red_Fox_m_normal.png', reserves: null }] });
     assert.equal(p.source.pause(), 4);
 });
 

@@ -4,6 +4,7 @@ local global   = _G
 local api      = global.api
 local pcall    = global.pcall
 local ipairs   = global.ipairs
+local pairs    = global.pairs
 local type     = global.type
 local string   = global.string
 local table    = global.table
@@ -35,6 +36,86 @@ Game.Value = function(tPath, sKey)
 		return v
 	end
 	return nil
+end
+
+-- One of the hub's small lists as a table, by its path under the hub's data, or nil. Only for lists
+-- that stand still while they are read. Never the Storage tab's list: that can crash the game.
+Game.Table = function(tPath)
+	local bOk, t = pcall(function()
+		local c = api.ui2.GetNoCreateDataStoreContext("hubAnimalsData")
+		for _, s in ipairs(tPath) do
+			if c == nil then
+				return nil
+			end
+			c = api.ui2.GetNoCreateDataStoreContext(c, s)
+		end
+		return c ~= nil and api.ui2.GetDataStoreContextAsTable(c) or nil
+	end)
+	return bOk and type(t) == "table" and t or nil
+end
+
+-- The wildlife reserves that suit a species, as the game's names in their order. tSuits: the species'
+-- "suitability" in the hub. An empty list: no reserve does. nil: not known. The names are in the hub only.
+Game.Reserves = function(tSuits)
+	local tIds = type(tSuits) == "table" and tSuits.suitableWildAreas
+	if type(tIds) ~= "table" then
+		return nil
+	end
+	local tNames = {}
+	for _, a in pairs(Game.Table({ "wildAreas" }) or {}) do
+		if type(a) == "table" and a.wildAreaUID ~= nil then
+			tNames[a.wildAreaUID] = a.wildAreaName
+		end
+	end
+	local tList = {}
+	for i, nId in ipairs(tIds) do
+		-- Without its name the page would say that no reserve suits the species
+		if tNames[nId] == nil then
+			return nil
+		end
+		tList[i] = tNames[nId]
+	end
+	table.sort(tList)
+	return tList
+end
+
+-- The game's wildlife reserves, { id, name } each, as its map lists them
+local function allReserves()
+	local S = global.RGMState
+	if S.tReserves == nil then
+		local tList, D = {}, global.require("Database.GameDatabase")
+		for _, tPack in ipairs(D.GetAllCareerPacks()) do
+			for _, sSet in ipairs(tPack.sets) do
+				for _, t in ipairs(D.GetScenariosForSet(sSet)) do
+					-- "Default" is a zoo's
+					if t.sWildAreaName ~= nil and t.sWildAreaName ~= "Default" then
+						tList[#tList + 1] = { id = t.sWildAreaName, name = t.label }
+					end
+				end
+			end
+		end
+		table.sort(tList, function(a, b) return a.name < b.name end)
+		S.tReserves = tList
+	end
+	return S.tReserves
+end
+
+-- The wildlife reserves that suit a finished group, as the game's names in their order, by the check its
+-- map makes. This works in a park too. nil: not known.
+Game.ReservesOfGroup = function(sId)
+	local bOk, tList = pcall(function()
+		local w, t = api.world.GetWorldAPIs().wildterritory, {}
+		for _, r in ipairs(allReserves()) do
+			if w:IsReleaseGroupCompatibleWithWildAreaType(sId, r.id) then
+				t[#t + 1] = r.name
+			end
+		end
+		return t
+	end)
+	if not bOk then
+		Game.Log("warn", "a group's reserves: " .. global.tostring(tList))
+	end
+	return bOk and global.RGMState.tReserves[1] ~= nil and tList or nil
 end
 
 -- "id,id,..." as a list, each once

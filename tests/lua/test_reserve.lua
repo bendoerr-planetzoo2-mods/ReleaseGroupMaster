@@ -76,6 +76,13 @@ local wild = {
 		return G.bLoading == true
 	end,
 	GetReleaseGroupUIData = function() return G.tGroups end,
+	IsReleaseGroupCompatibleWithWildAreaType = function(_, s, sArea)
+		if G.tSuits == nil then
+			error("no such check")
+		end
+		note("suits " .. s)
+		return string.find(G.tSuits[s], sArea, 1, true) ~= nil
+	end,
 	RequestReleaseCommittedGroup = function(_, s)
 		note("release " .. s)
 		if G.bThrow then
@@ -344,12 +351,12 @@ open()
 G.tGroups.a.bCanBeReleased = false
 tOn.RGM_Release("a,x,b", false)
 run(5)
-is(got("RGM_Group"), "a failed: This reserve doesn't take it, x failed: No longer in storage, b releasing, b released 500", "a group not taken, one gone, and the run goes on")
+is(got("RGM_Group"), "a failed: Not for this reserve, x failed: No longer in storage, b releasing, b released 500", "a group not taken, one gone, and the run goes on")
 check(logged("^release") == 1, "neither was asked of the game")
 open()
 tOn.RGM_Release("a,b", false)
 run(5, function() if G.tGroups.a == nil and G.tGroups.b then G.tGroups.b.bCanBeReleased = false end end)
-is(got("RGM_Group"), "a releasing, a released 500, b failed: This reserve doesn't take it", "each group is looked at again just before it goes")
+is(got("RGM_Group"), "a releasing, a released 500, b failed: Not for this reserve", "each group is looked at again just before it goes")
 
 -- The server says no
 open({ bRefuse = true })
@@ -507,6 +514,40 @@ run(0.2)
 run(30, nil, true)
 run(5)
 is(got("RGM_Group"), "a releasing, a released 500, b releasing, b released 500", "the run goes on after a visit to the hub")
+
+-- The reserves that suit each group, by the check the game's map makes
+local tScenarios = { A = { { code = "Zoo_1", label = "[Zoo]" }, { sWildAreaName = "Wild_6", label = "[6 Tanzania]" } }, B = { { sWildAreaName = "Default", label = "[Zoo 4]" }, { sWildAreaName = "Wild_1", label = "[1 Rift]" }, { sWildAreaName = "Wild_2", label = "[2 Highlands]" } } }
+package.loaded["Database.GameDatabase"] = {
+	GetAllCareerPacks = function() note("packs") return G.bNoPacks and {} or { { sets = { "A", "B" } } } end,
+	GetScenariosForSet = function(s) return tScenarios[s] end,
+}
+local function suits()
+	local t = {}
+	for _, g in ipairs(tSent[#tSent][2].groups) do
+		t[#t + 1] = g.id .. "=" .. (g.reserves and table.concat(g.reserves, "+") or "?")
+	end
+	return table.concat(t, " ")
+end
+local function ask(t)
+	open(t)
+	G.tGroups.b.sSpeciesNameId, G.tGroups.c.sSpeciesNameId = "Penguin", "Deer"
+	G.tGroups.c.bCanBeReleased = false
+	tOn.RGM_List(1)
+	run(0.2)
+end
+ask({ tSuits = { a = "Wild_1 Wild_6 Default", b = "", c = "Wild_2" } })
+is(suits(), "a=[1 Rift]+[6 Tanzania] b= c=[2 Highlands]", "in the game's order, also for a group this reserve doesn't take, and one no reserve does")
+check(logged("^suits") == 9 and logged("^packs") == 1, "three reserves for each species")
+G.tGroups.d = { sSpeciesNameId = "Oryx", sSpeciesLoc = "[Oryx]", sSocialGroupLoc = "[Mixed]", bCanBeReleased = true, tAnimals = {} }
+G.tSuits.d = G.tSuits.a
+tOn.RGM_List(1)
+run(0.2)
+is(suits(), "a=[1 Rift]+[6 Tanzania] b= c=[2 Highlands] d=[1 Rift]+[6 Tanzania]", "groups of one species suit the same reserves")
+check(logged("^suits") == 18 and logged("^packs") == 1, "so each species is checked once a list, and the reserves are read once")
+ask({})
+is(suits(), "a=? b=? c=?", "without the game's check they aren't known, and the list still comes")
+ask({ tSuits = { a = "", b = "", c = "" }, bNoPacks = true })
+is(suits(), "a=? b=? c=?", "nor without its reserves")
 
 -- The reserve closes
 open()

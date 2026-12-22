@@ -1,6 +1,7 @@
 // The Group Planner page: the species on the left, the release groups proposed in the middle, the cart on
 // the right. planner.js does the work. No game imports, so Node tests it.
-import { counted, createUi, levelOf, number, RECHECK_MS } from './ui.js';
+import { counted, createUi, levelOf, number, RECHECK_MS, reservesText } from './ui.js';
+import { textEm } from './text.js';
 
 const LIMITS = [
     ['longevity', 'Longevity', 'img/icons/IconLongevity.svg'],
@@ -8,9 +9,10 @@ const LIMITS = [
     ['immunity', 'Immunity', 'img/icons/IconImmunity.svg'],
     ['diversity', 'Genetic Diversity', 'img/icons/Icon_GeneticDiversity.svg'],
 ];
+const RESERVE = 'img/icons/IconReleaseToWild.svg';
 const SEX = { male: 'img/icons/IconMale.svg', female: 'img/icons/IconFemale.svg' };
 // The room for the texts: rgm.css's widths, less their padding
-export const ROOM = { species: 7.6, type: 17, member: 6.4, line: 18.6, cartName: 13 };
+export const ROOM = { species: 7.6, type: 17, member: 6.4, line: 18.6, cartName: 13, top: 50, section: 56 };
 export const percent = v => `${Math.round(v * 100)}%`;
 const LINES = { waiting: () => 'Waiting', reading: () => 'Reading', planning: () => 'Planning', failed: () => 'Not read',
     ready: s => (s.shown ? counted(s.shown, 'group') : s.own.length || s.cut ? 'No free slot' : 'No group') };
@@ -137,11 +139,19 @@ export function createPlannerPage(planner, env) {
         if (s.spare) parts.push(`${number(s.spare)} ${s.spare === 1 ? 'fits' : 'fit'} no group`);
         return parts.length ? `Left out: ${parts.join(' · ')}` : '';
     }
-    // A species' name with its picture, and what is planned of it
-    function heading(e, s, groups, animals) {
+    // A species' name with its picture, what is planned of it, and the reserves that suit it. room: the line's
+    function heading(e, s, groups, animals, room) {
         ui.clear(e);
         const facts = groups ? `${counted(groups, 'group')} · ${counted(animals, 'animal')}` : '';
-        return add(e, s ? ui.portrait(s.picture) : null, el('BEAST_title', s ? s.name : 'All species'), el('BEAST_soft RGM_said', facts));
+        add(e, s ? ui.portrait(s.picture) : null, el('BEAST_title', s ? s.name : 'All species'), el('BEAST_soft RGM_said', facts));
+        const suits = reservesText(s && s.reserves);
+        if (suits.text) {
+            // Less the picture, the gaps and the sign
+            const text = ui.textBox('', room - 6 - textEm(s.name, 'bold') * 1.1112 - textEm(facts, 'regular'));
+            text.set(suits.text, suits.tip);
+            add(e, ui.icon(RESERVE, 'RGM_reserveIcon'), text.root);
+        }
+        return e;
     }
     function drawGroups() {
         ui.clear(groupsWell.content);
@@ -152,7 +162,7 @@ export function createPlannerPage(planner, env) {
             const groups = chosen ? planner.proposed(s.id) : planner.ofAll(s);
             if (!chosen && !groups.length) continue;
             const animals = groups.reduce((n, g) => n + g.animals.length, 0);
-            if (!chosen) groupsWell.content.appendChild(heading(el('RGM_section'), s, groups.length, animals));
+            if (!chosen) groupsWell.content.appendChild(heading(el('RGM_section'), s, groups.length, animals, ROOM.section));
             for (const g of groups) {
                 const c = card(g);
                 cards.push(c);
@@ -165,7 +175,7 @@ export function createPlannerPage(planner, env) {
             const words = state.status === 'failed' ? state.why : one && one.status === 'failed' ? one.why : busy ? 'Planning' : list.some(s => s.cut) ? 'No free slots' : 'No release group can be made';
             groupsWell.content.appendChild(el('RGM_empty BEAST_soft', words));
         }
-        heading(top, one, cards.length, cards.reduce((a, c) => a + c.group.animals.length, 0));
+        heading(top, one, cards.length, cards.reduce((a, c) => a + c.group.animals.length, 0), ROOM.top);
         ui.setText(foot, one && one.status === 'ready' ? left(one) : '');
         ui.setClass(foot, 'RGM_off', !foot.textContent);
         groupsWell.update();

@@ -66,23 +66,8 @@ local function wild()
 	return api.world.GetWorldAPIs().wildterritory
 end
 
--- One of the tab's small lists as a table, by its path. The game fills them only when asked, so they
--- stand still here. Never read the Storage tab's list this way: that can crash the game.
-local function smallTable(tPath)
-	local bOk, t = pcall(function()
-		local c = api.ui2.GetNoCreateDataStoreContext("hubAnimalsData")
-		for _, s in ipairs(tPath) do
-			if c == nil then
-				return nil
-			end
-			c = api.ui2.GetNoCreateDataStoreContext(c, s)
-		end
-		return c ~= nil and api.ui2.GetDataStoreContextAsTable(c) or nil
-	end)
-	return bOk and type(t) == "table" and t or nil
-end
 local function createData(sName)
-	return smallTable({ "releaseGroupsData", "createGroupData", sName })
+	return game().Table({ "releaseGroupsData", "createGroupData", sName })
 end
 
 local function count(sKey)
@@ -120,7 +105,8 @@ local function allSpecies()
 		local tList = {}
 		for _, a in pairs(t) do
 			if type(a) == "table" and a.id ~= nil then
-				tList[#tList + 1] = { id = a.id, name = a.label, picture = a.thumbnail, locked = a.isLocked == true or a.isDlcLocked == true }
+				tList[#tList + 1] = { id = a.id, name = a.label, picture = a.thumbnail, locked = a.isLocked == true or a.isDlcLocked == true,
+					reserves = game().Reserves(a.suitability) }
 			end
 		end
 		if #tList == 0 then
@@ -342,7 +328,7 @@ STAGES.look = function(tJob, _, bLate)
 			bSeen = true
 			a.tag = tonumber(windowValue(a.id, "storageTag")) or 0
 			if bOut then
-				local t = smallTable({ WINDOW[2], WINDOW[3], WINDOW[4], WINDOW[5], "Animal_" .. a.id })
+				local t = game().Table({ WINDOW[2], WINDOW[3], WINDOW[4], WINDOW[5], "Animal_" .. a.id })
 				for _, s in pairs(t and t.warningTooltips or {}) do
 					local sWhat = string.match(tostring(s), "AnimalWarning_(%w+)")
 					if sWhat ~= nil and not BY_GROUP[sWhat] then

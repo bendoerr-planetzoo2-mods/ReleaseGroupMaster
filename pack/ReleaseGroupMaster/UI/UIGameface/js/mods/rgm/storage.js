@@ -1,6 +1,6 @@
 // The Group Planner's source (planner.js): asks Lua (rgm.storage.lua, rgm.groups.lua) and gives its answers
 // the planner's shape. No game imports, so Node tests it.
-import { nameOf } from './park.js';
+import { nameOf, reserveNames } from './park.js';
 import { listOf } from './ui.js';
 
 // The game's diversity of two animals: the share of their genes that differ, place by place. It counts 60
@@ -51,7 +51,7 @@ export function createStorage(env) {
             const list = listOf(t.species);
             locked = new Set(list.filter(s => s.locked).map(s => s.id));
             return {
-                species: list.map(s => ({ id: s.id, name: nameOf(s.name, s.id, env.translate), picture: `img/AnimalThumbnails/Textures/${String(s.picture).replace(/^T/, 't')}.png` })),
+                species: list.map(s => ({ id: s.id, name: nameOf(s.name, s.id, env.translate), picture: `img/AnimalThumbnails/Textures/${String(s.picture).replace(/^T/, 't')}.png`, reserves: reserveNames(s.reserves, env.translate) })),
                 slots: { used: t.used, total: t.total },
             };
         },

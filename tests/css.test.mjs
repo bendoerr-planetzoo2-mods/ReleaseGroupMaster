@@ -49,8 +49,12 @@ test('the columns fit the page', () => {
     const page = Number(lua.match(/width = (\d+), where = "park"/)[1]);
     // Less the row's edge and padding
     const room = row(page - 2 * rem('RGM_main', 'padding') - rem('RGM_right', 'width') - rem('RGM_right', 'margin-left')) - 2 * 0.1111111111 - 2 * 0.2777777778;
-    const sum = ['Picture', 'Species', 'Type', 'Animals', 'Credits', 'State'].reduce((n, c) => n + rem(`RGM_c${c}`, 'width'), 0);
-    assert.ok(sum <= room, `${sum.toFixed(2)}rem of ${room.toFixed(2)}rem`);
+    const sum = list => list.reduce((n, c) => n + rem(`RGM_c${c}`, 'width'), 0), same = ['Picture', 'Species', 'Type', 'Animals', 'Credits'];
+    const wide = Number(css.match(/\.RGM_wide \{\s*width: ([\d.]+)rem/)[1]);
+    for (const n of [sum([...same, 'Reserves', 'State']), sum(same) + wide]) assert.ok(n <= room, `${n.toFixed(2)}rem of ${room.toFixed(2)}rem`);
+    // A species suits three of the game's reserves at most
+    assert.ok(textEm('Great Rift Valley Reserve · Tanzania Reserve', 'regular') < ROOM.Reserves - 0.1 && textEm('Scottish Highlands · Sweden Reserve · Poland Reserve', 'regular') < ROOM.Wide - 0.1);
+    assert.ok(ROOM.Wide <= wide - rem('RGM_cReserves', 'padding-left') - 0.2777777778);
 });
 
 test('the Group Planner\'s parts fit, and so do its texts', () => {
@@ -70,7 +74,7 @@ test('the Group Planner\'s parts fit, and so do its texts', () => {
 
 test('a text\'s room is its column\'s', () => {
     const side = 0.2777777778;      // BEAST_cell's padding, each side
-    for (const [c, left] of [['Species', side], ['Type', side], ['State', rem('RGM_cState', 'padding-left')]]) {
+    for (const [c, left] of [['Species', side], ['Type', side], ['Reserves', rem('RGM_cReserves', 'padding-left')], ['State', side]]) {
         const has = rem(`RGM_c${c}`, 'width') - left - side;
         assert.ok(ROOM[c] <= has + 1e-6 && ROOM[c] > has - 0.5, `${c}: ${ROOM[c]}rem of ${has.toFixed(2)}rem`);
     }

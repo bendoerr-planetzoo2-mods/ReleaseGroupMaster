@@ -41,5 +41,5 @@ export function fitTextEm(text, maxEm, weight = 'bold') {
     const room = s.slice(0, n);
     const space = room.lastIndexOf(' ');
     const cut = space >= Math.ceil(((n + 1) * 2) / 3) ? room.slice(0, space) : room;
-    return `${cut.replace(/[\s,:;–-]+$/, '')}…`;
+    return `${cut.replace(/[\s,:;·–-]+$/, '')}…`;
 }
