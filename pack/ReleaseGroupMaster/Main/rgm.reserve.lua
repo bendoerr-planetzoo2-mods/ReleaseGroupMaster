@@ -32,6 +32,7 @@ local tostring = global.tostring
 local tonumber = global.tonumber
 local pairs    = global.pairs
 local ipairs   = global.ipairs
+local string   = global.string
 local table    = global.table
 local math     = global.math
 
