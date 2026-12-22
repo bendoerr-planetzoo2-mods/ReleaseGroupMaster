@@ -6,7 +6,7 @@
 
 1.2. Two rules of the spec were wrong and are corrected (draft 7): the gene limits hold for **each animal**, not for the group's average, and diversity needs no measuring.
 
-1.3. Build 1.0.15.1072384, on the owner's franchise. Saves were copied before every start. Two starts for S3 and S4 together (the first ended in a crash, 5.2), two for S5. All facts here are **proven** (seen in the game) unless marked.
+1.3. Build 1.0.15.1072384, on the owner's franchise. Saves were copied before every start. Two starts for S3 and S4 together (the first ended in a crash, 5.2), three for S5. All facts here are **proven** (seen in the game) unless marked.
 
 ## 2. S3: Reserve Release (Tanzania Reserve 2)
 
@@ -48,8 +48,8 @@
 | Left out, as meant | Seen |
 |---|---|
 | Listed on the Market | Wildebeest: 11 in storage counted, the listings not |
-| Injured, infertile | Cheetah and Thomson's gazelle, one of each, with the reason on the page |
-| Tagged Keep, sick, pregnant | Not seen. The player has set no tags, and only the lines of these two species were read |
+| Injured, infertile | Seven species' lines were read against their counts, and each adds up. Gemsbok: 2 injured, 2 infertile and 4 that fit no group are its 8 |
+| Tagged Keep, sick, pregnant | Not seen. The player has set no tags |
 
 4.2. **Form:**
 
@@ -80,8 +80,9 @@ The members were the planned ones, and the game marked every group "Ready for Re
 | The Planner's button was missing: the tab's button has other classes than Storage's | It copies the tab's own button |
 | On a picked row the signs and limits kept their dark colors until the next redraw | They get the class themselves. **The game restyles an element when its own class changes, not when its parent's does** |
 | In a reserve that takes no group, the page looked for rewards for 20 s | It waits only for groups the reserve takes |
+| With every slot taken each species would wait 5 s and say it wasn't read. Found in the code; the game's own tab makes no group then | No empty group is tried, and the page says "No free slot" |
 
-5.1. The last two fixes were seen in the game at the end of S5, the last one only by its tests.
+5.1. The last two fixes are proven by their tests only. The others were seen in the game.
 
 5.2. **A crash in S4** came from the test equipment, not from the mod: a guessed number passed to the game's `StorageUISetCategory`. Nothing was lost.
 
@@ -89,6 +90,6 @@ The members were the planned ones, and the game marked every group "Ready for Re
 
 - An animal in one of the player's own unfinished groups, or still moving into storage. If the plan takes one, Form should fail with a reason and delete its own group.
 - Animals tagged Keep, sick or pregnant.
-- A plan with fewer free slots than groups, or with none free. Only the tests cover it.
+- A plan with fewer free slots than groups, or with none free: 78 of the 100 were free. Only the tests cover it.
 - Whether an empty group takes a slot while it exists.
 - The plan's averages against the finalize window, number by number.
