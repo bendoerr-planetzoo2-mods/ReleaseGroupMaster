@@ -144,6 +144,7 @@ local oView = {
 local function open(tOptions, nPause)
 	RGMState = nil
 	package.loaded["RGM.Reserve"] = nil
+	assert(loadfile("pack/ReleaseGroupMaster/Main/rgm.game.lua"))("RGM.Game")
 	assert(loadfile("pack/ReleaseGroupMaster/Main/rgm.reserve.lua"))("RGM.Reserve")
 	Reserve = package.loaded["RGM.Reserve"]
 	game(tOptions)

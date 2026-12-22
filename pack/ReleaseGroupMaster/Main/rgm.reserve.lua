@@ -60,8 +60,11 @@ if type(S.tReserve) ~= "table" then
 end
 local R = S.tReserve
 
+local function game()
+	return global.require("RGM.Game")
+end
 local function log(sLevel, sText)
-	pcall(function() global.require("BEAST.Log").Append(sLevel, "ReleaseGroupMaster", sText) end)
+	game().Log(sLevel, sText)
 end
 
 local function send(sEvent, t)
@@ -78,35 +81,10 @@ local function queue()
 	return api.game.GetEnvironment():RequireInterface("Interfaces.IBackgroundWorldDataManager")
 end
 
--- The first of the game's functions that is missing, or nil. A game update can rename one.
-local function missing()
-	local w = wild()
-	if w == nil then
-		return "wildterritory"
-	end
-	for _, sName in ipairs(NEEDS) do
-		if type(w[sName]) ~= "function" then
-			return sName
-		end
-	end
-	return nil
-end
-
--- What the game pays for a group, or nil: it's 0 until the game has worked it out (askRewards). One
--- value at a time: reading the whole list while the game rebuilds it can crash.
+-- What the game pays for a group, or nil: it's 0 until the game has worked it out (askRewards).
 local function creditsOf(sId)
-	local bOk, n = pcall(function()
-		local c = "hubAnimalsData"
-		c = api.ui2.GetNoCreateDataStoreContext(c)
-		for _, sName in ipairs({ "releaseGroupsData", "groups", sId }) do
-			if c == nil then
-				return nil
-			end
-			c = api.ui2.GetNoCreateDataStoreContext(c, sName)
-		end
-		return c ~= nil and api.ui2.GetDataStoreElement(c, "creditsValue") or nil
-	end)
-	return bOk and type(n) == "number" and n > 0 and n or nil
+	local n = game().Value({ "hubAnimalsData", "releaseGroupsData", "groups", sId }, "creditsValue")
+	return type(n) == "number" and n > 0 and n or nil
 end
 
 -- The rewards depend on the reserve. The game works them out when it's told which one is loaded, and
@@ -309,7 +287,7 @@ STAGES.pause = function(tRun)
 end
 
 local function list()
-	local sMissing = missing()
+	local sMissing = game().Missing(wild(), NEEDS)
 	if sMissing ~= nil then
 		R.bList = false
 		log("error", "the game has no " .. sMissing)
@@ -427,13 +405,7 @@ Reserve.Release = function(sIds, bCutscene, nPause)
 	if R.tRun ~= nil then
 		return false
 	end
-	local tIds, tSeen = {}, {}
-	for sId in string.gmatch(tostring(sIds or ""), "[^,]+") do
-		if not tSeen[sId] then
-			tSeen[sId] = true
-			tIds[#tIds + 1] = sId
-		end
-	end
+	local tIds = game().Ids(sIds)
 	if #tIds == 0 then
 		return false
 	end
@@ -446,17 +418,10 @@ end
 -- fnPause gives the seconds to wait between groups (BEAST's action pause)
 Reserve.Attach = function(oView, fnPause)
 	R.oView = oView
-	local function on(sEvent, nArgs, fn)
-		oView:AddEventListener(sEvent, nArgs, function(_, ...)
-			local bOk, sError = pcall(fn, ...)
-			if not bOk then
-				log("error", sEvent .. ": " .. tostring(sError))
-			end
-		end, oView)
-	end
-	on("RGM_List", 1, function() R.bList = true end)
-	on("RGM_Release", 2, function(sIds, bCutscene) Reserve.Release(sIds, bCutscene, fnPause and fnPause()) end)
-	on("RGM_Stop", 1, function()
+	local on = game().On
+	on(oView, "RGM_List", 1, function() R.bList = true end)
+	on(oView, "RGM_Release", 2, function(sIds, bCutscene) Reserve.Release(sIds, bCutscene, fnPause and fnPause()) end)
+	on(oView, "RGM_Stop", 1, function()
 		if R.tRun ~= nil then
 			R.tRun.bStop = true
 		end

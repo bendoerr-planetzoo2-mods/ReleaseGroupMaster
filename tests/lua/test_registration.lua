@@ -55,6 +55,12 @@ package.loaded["RGM.Reserve"] = {
 	OnCutsceneOver = function() tCalls[#tCalls + 1] = "over" end,
 }
 check(tMod.tick.where == "park", "its tick runs only in a park")
+package.loaded["RGM.Groups"] = {
+	Tick = function(m) tCalls[#tCalls + 1] = "tab " .. m end,
+	OnLeave = function(m) tCalls[#tCalls + 1] = "leave " .. m end,
+	Attach = function(v) tCalls[#tCalls + 1] = "attach " .. v end,
+	OnServerError = function(n) tCalls[#tCalls + 1] = "error " .. n end,
+}
 tMod.tick.fn(0.1, "park")
 tMod.onWorld("park-close")
 tMod.onPage("hub view", "hub")
@@ -62,9 +68,15 @@ tMod.onPage("park view", "park")
 fnServerError(13, "NotAllowed", 50)
 local tHooks = {}
 tEntry.AddBEASTHooks(function(t) tHooks[#tHooks + 1] = t end)
-check(#tHooks == 1 and tHooks[1].module == "Editors.Animal.ReleaseToWildUIMode" and tHooks[1].func == "TransitionOut", "one hook: the cutscene's end")
+local tNames = {}
+for i, t in ipairs(tHooks) do
+	tNames[i] = t.module .. "." .. t.func
+end
+check(table.concat(tNames, " ") == "Editors.Animal.ReleaseToWildUIMode.TransitionOut StartScreen.Globe.ReleaseGroupsHubMode.Advance StartScreen.Globe.ReleaseGroupsHubMode.TransitionOut", "three hooks: " .. table.concat(tNames, " "))
 tHooks[1].after()
-check(table.concat(tCalls, ", ") == "tick, park-close, attach park view, 13 NotAllowed 50, over", "BEAST's calls reach the engine: " .. table.concat(tCalls, ", "))
+tHooks[2].before("mode")
+tHooks[3].before("mode")
+check(table.concat(tCalls, ", ") == "tick, park-close, attach hub view, attach park view, 13 NotAllowed 50, error 13, over, tab mode, leave mode", "BEAST's calls reach the engine: " .. table.concat(tCalls, ", "))
 check(fnPause() == 4, "the pause is BEAST's action pause")
 
 print(nFailed == 0 and "all passed" or (nFailed .. " failed"))
