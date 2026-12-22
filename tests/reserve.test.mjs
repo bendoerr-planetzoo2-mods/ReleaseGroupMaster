@@ -133,6 +133,7 @@ test('a run: each group\'s state, the count, the credits, its end', () => {
     p.page.onDone({ released: 1, credits: 120 });
     assert.deepEqual([p.run(), p.facts().Released, p.facts().Earned, p.body.one('RGM_said').textContent], ['Last release', '1 of 2', '120', '']);
     assert.ok(p.body.all('BEAST_button').find(b => b.textContent === 'Stop').classList.contains('RGM_off'));
+    assert.ok(p.body.one('RGM_said').classList.contains('RGM_off'), 'no empty line under the credits');
     // Lua's new list: a is gone, b is still there
     p.page.onGroups({ groups: [group('b', { animals: 3, credits: undefined })] });
     assert.deepEqual([p.row(0), p.row(1)], ['Oryx [Mixed] 6 120 Released', 'Oryx [Mixed] 3 50 The server refused it'], 'results stay in sight; a reward left out is kept');
@@ -168,6 +169,7 @@ test('Stop asks once; the run\'s end says why it ended', () => {
         assert.deepEqual(p.asked.slice(2), [['RGM_Stop', 1]]);
         p.page.onDone({ released: 0, credits: 0, why });
         assert.equal(p.body.one('RGM_said').textContent, words);
+        assert.equal(p.body.one('RGM_said').classList.contains('RGM_off'), false);
         assert.equal(p.row(0), 'Oryx [Mixed] 6 100', 'a group without a result has no mark');
         assert.equal(p.facts().Released, '0 of 2');
     }
