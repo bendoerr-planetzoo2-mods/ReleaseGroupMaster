@@ -19,7 +19,15 @@ A Planet Zoo 2 mod that makes and releases release groups in a few clicks, where
 
 ## How AI is used here
 
-AI agents wrote most of Release Group Master's code and documents, at Ben Doerr's direction. Ben merged #1 to #13, and three AI agents, OldManBendoBot, Lilith and code kitten, reviewed #4 to #13. The automated tests run outside the game. They check the mod's own logic, not how the game responds.
+**AI wrote most of the code and documentation in Release Group Master. I directed all of it.**
+
+I've been a software engineer for 20 years, and software craftsmanship is what I've built my name on. I won't put that name on anything that doesn't meet the standards I've held my whole career. That includes Release Group Master.
+
+So no, it isn't vibe coded. Vibe coding tends to chase one thing, "it works", at the cost of everything else. I hold Release Group Master to four: it has to work, perform well, be good to use and be maintainable.
+
+I work with AI the way a principal engineer works with junior engineers. I'm involved in every part of the project: I set the direction, make the calls and decide when something is good enough. I leave the typing to the AI, and it's very fast at it.
+
+If the past year of AI has taught me anything, it's that the value of my work is in the outcome, and for me the outcome is more than "it works".
 
 ## Install
 
