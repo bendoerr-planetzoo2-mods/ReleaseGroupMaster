@@ -1,21 +1,23 @@
-# Release Group Master
+<p align="center">
+  <img src="docs/brand/rgm-wordmark.svg" width="500" alt="Release Group Master: animal release toolkit, a Planet Zoo 2 BEAST mod">
+</p>
 
-A Planet Zoo 2 mod that makes and releases release groups in a few clicks, where the game takes one click at a time.
+<h3 align="center">Master the return to the wild.</h3>
 
-[Install](#install) · [Something wrong?](#if-something-looks-wrong) · [AI use](#how-ai-is-used-here) · [For developers](#for-developers)
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#if-something-looks-wrong">Something wrong?</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#how-ai-is-used-here">AI use</a> ·
+  <a href="#for-developers">For developers</a>
+</p>
 
-- **Group Planner**, on the Release Groups tab in Animal Trading & Storage. It works out which release groups free the most animals from your storage, sending the lowest genes first. You put the groups you want in a cart, and **Form** makes them, finished and ready.
-- **Reserve Release**, on the left toolbar in a wildlife reserve. It lists your finished groups that this reserve takes. You pick some or all, and **Release** releases them one after another.
+A Planet Zoo 2 mod that puts release groups together for you and releases them in a few clicks.
 
-## Is it safe to install?
+It adds two pages:
 
-- **It acts only when you click.** Nothing is formed or released until you press Form or Release. Your ticks and the cart are the check.
-- **Opening the Planner reads, then tidies up.** For each species it makes an empty group for a moment, to see which animals the game refuses, then deletes it. It sets your Storage search and filters aside while it reads the Keep tags, then puts them back.
-- **It leaves out what it should.** Animals tagged Keep, animals you've listed on the Market, animals the game refuses, species you haven't researched yet, and species that live in shoals are never put in a group.
-- **It never edits your save files.** When a run of releases without the cutscene ends, it asks the game for its usual autosave, as the cutscene does, so the releases aren't lost if the game closes before its next save.
-- **It works through the game.** It forms and releases groups with the game's own functions, which talk to the game's servers. It opens no connections of its own. Between one group and the next, when forming and when releasing, it waits BEAST's action pause.
-- **It stops if the game changes.** If a game update removes something it needs, it says what's missing and does nothing.
-- **It's easy to remove.** It's one folder. Its one setting, whether to play the release cutscene, is off by default. It's kept in your player profile only if you change it on BEAST's settings page.
+- **Group Planner**, on the Release Groups tab in Animal Trading & Storage. It works out which groups free the most animals from your storage, lowest genes first. Put the ones you want in the cart and press **Form**.
+- **Reserve Release**, on the left toolbar in a wildlife reserve. It lists your finished groups that this reserve takes. Pick some or all of them and press **Release**.
 
 ## How AI is used here
 
@@ -32,34 +34,56 @@ If the past year of AI has taught me anything, it's that the value of my work is
 ## Install
 
 > [!NOTE]
+> **Questions or trouble?** Come and ask on [Discord](https://discord.gg/xZvnJqwAX9).
+
+> [!NOTE]
 > There's no download yet. Release Group Master is still being built.
 
-You need [BEAST](https://github.com/bendoerr/BEAST), in its newest version, and a franchise played online. Early test builds of BEAST 0.1 lack parts Release Group Master needs.
-
-1. Close the game.
-2. Install BEAST, as its README says.
-3. Put the `ReleaseGroupMaster` folder in the game's `Win64\ovldata` folder, beside `BEAST`.
-4. Start the game. The line at the bottom left of the main menu names the mods that loaded, such as `ReleaseGroupMaster 0.1`.
-
 > [!CAUTION]
-> Don't install it with PZ2QoL. PZ2QoL replaces the same game screens, and BEAST then turns its mods off there.
+> **Compatibility:** Don't use it with other mods that change the game's interface, unless they're BEAST mods too. Those mods take over a whole game screen, and Release Group Master won't show up on a screen another mod has taken.
 
-To form groups, open the Group Planner on the Release Groups tab. To release them, open a wildlife reserve and press the Reserve Release button on the left toolbar.
+1. Install [BEAST](https://github.com/bendoerr/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Release Group Master needs.
+2. Close the game.
+3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
+4. Put the `ReleaseGroupMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
+5. Start the game. The line at the bottom left of the main menu names the mods that loaded.
 
-> [!CAUTION]
-> Forming and releasing are both permanent. Formed animals can't return to your zoos. Check the cart before you press Form, and your picks before you press Release.
+It works only in an online Franchise.
 
-**Updating?** Close the game, then replace the old `ReleaseGroupMaster` folder with the new one.
+**Updating?** Close the game and replace the old `ReleaseGroupMaster` folder with the new one.
 
-**Removing it?** Close the game and delete the `ReleaseGroupMaster` folder. Groups it has formed or released stay as they are. Its setting stays in your player profile, unused.
+**Removing it?** Close the game and delete the `ReleaseGroupMaster` folder. Groups you've already formed or released stay as they are.
 
 ## If something looks wrong
 
-- **It isn't showing up.** The line at the bottom left of the main menu marks a mod that didn't load as failed, or as skipped with the reason. If a message says BEAST's mods are off, another mod such as PZ2QoL has probably replaced the same screens. See BEAST's README.
-- **"The game has changed: … is missing".** A game update changed something the mod uses. It does nothing until it is updated.
-- **"The game didn't show the animals' storage tags".** Without the tags it can't tell which animals you keep, so it plans nothing. Close the Group Planner and open it again.
-- **"… empty group is still on the Release Groups tab".** The mod asked the game to delete a group it made, and got no answer in time. If an unfinished group is left on the tab, delete it there.
-- **Found a bug?** Tell the place you got Release Group Master from.
+> [!NOTE]
+> **Questions or trouble?** Come and ask on [Discord](https://discord.gg/xZvnJqwAX9).
+
+- **It isn't showing up, or a message says BEAST's mods are off.** The line at the bottom left of the main menu names the mods that loaded, and says why any were skipped. Another mod may have replaced the same screens.
+- **"The game has changed: … is missing".** A game update changed something the mod uses, so it needs a new version.
+- **"The game didn't show the animals' storage tags".** Close the Group Planner and open it again.
+- **"… empty group is still on the Release Groups tab".** Delete that group on the tab.
+- **Found a bug?** You can also [open an issue](https://github.com/bendoerr/ReleaseGroupMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9).
+
+## FAQ
+
+**Can I undo a group or a release?**<br>
+No. Animals in a finished group can't go back to a zoo, and released animals are gone.
+
+**Will it use animals I want to keep?**<br>
+Not if you tag them Keep. It also skips animals listed on the Market, animals the game won't take, such as sick or pregnant ones, species you haven't researched yet, and species that live in shoals.
+
+**Can I watch the release cutscene?**<br>
+Yes. Turn on **Play release cutscene** on BEAST's settings page.
+
+**Why does an empty group appear when I open the Group Planner?**<br>
+It makes one for a moment to see which animals the game will take, then deletes it.
+
+**Does it change my save?**<br>
+It doesn't edit the file. It forms and releases groups through the game, and the game autosaves after a run of releases.
+
+**Why does it wait between groups?**<br>
+So it doesn't hammer the game's servers. The wait is 1.5 seconds. You can change it on BEAST's settings page, down to 1 second.
 
 That's all you need to play. Everything below is for developers.
 
@@ -69,6 +93,7 @@ That's all you need to play. Everything below is for developers.
 
 - **What it's made of:** the pages in JavaScript and the Lua that runs in the game, in [`pack/ReleaseGroupMaster`](pack/ReleaseGroupMaster). [AGENTS.md](AGENTS.md) has the layout, the rules and the commands.
 - **What it does and why:** the [spec](docs/2026-12-21%20Release%20Group%20Master%20spec.md), the [release 1 plan](docs/2026-12-21%20Release%20Group%20Master%20release%201%20plan.md) and the [test report from inside the game](docs/experiments).
+- **What it looks like:** the [logo, colours and typefaces](docs/brand).
 
 ## Build
 

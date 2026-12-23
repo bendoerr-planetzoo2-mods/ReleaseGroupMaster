@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <title>Release Group Master — The Open Gate</title>
+  <g id="open-gate">
+    <g id="enclosure-and-exit" stroke="#78C9BC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path id="gate" d="M80 34 V24 Q80 17 73 17 H25 Q18 17 18 24 V96 Q18 103 25 103 H73 Q80 103 80 96 V86" />
+      <path id="exit-arrow" d="M65 60 H105 M90 45 L105 60 90 75" />
+    </g>
+    <g id="animal-group" fill="#78C9BC">
+      <circle cx="35" cy="43" r="7" />
+      <circle cx="35" cy="77" r="7" />
+      <circle cx="51" cy="60" r="7" />
+    </g>
+  </g>
+</svg>
