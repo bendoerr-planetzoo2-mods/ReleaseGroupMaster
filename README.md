@@ -42,7 +42,7 @@ If the past year of AI has taught me anything, it's that the value of my work is
 > [!CAUTION]
 > **Compatibility:** Don't use it with other mods that change the game's interface, unless they're BEAST mods too. Those mods take over a whole game screen, and Release Group Master won't show up on a screen another mod has taken.
 
-1. Install [BEAST](https://github.com/bendoerr/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Release Group Master needs.
+1. Install [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) first, in its newest version. Early test builds of BEAST 0.1 lack parts Release Group Master needs.
 2. Close the game.
 3. Open the game's folder. In Steam, right-click Planet Zoo 2, then **Manage** > **Browse local files**.
 4. Put the `ReleaseGroupMaster` folder in `Win64\ovldata`, next to the `BEAST` folder.
@@ -63,7 +63,7 @@ It works only in an online Franchise.
 - **"The game has changed: … is missing".** A game update changed something the mod uses, so it needs a new version.
 - **"The game didn't show the animals' storage tags".** Close the Group Planner and open it again.
 - **"… empty group is still on the Release Groups tab".** Delete that group on the tab.
-- **Found a bug?** You can also [open an issue](https://github.com/bendoerr/ReleaseGroupMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9).
+- **Found a bug?** You can also [open an issue](https://github.com/bendoerr-planetzoo2-mods/ReleaseGroupMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9).
 
 ## FAQ
 
@@ -97,7 +97,7 @@ That's all you need to play. Everything below is for developers.
 
 ## Build
 
-You need Windows, [cobra-tools](https://github.com/OpenNaja/cobra-tools), a [BEAST](https://github.com/bendoerr/BEAST) checkout, and Python 3.11 or newer with cobra-tools' packages installed. To use another Python, add `--python FILE`. From the BEAST checkout:
+You need Windows, [cobra-tools](https://github.com/OpenNaja/cobra-tools), a [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) checkout, and Python 3.11 or newer with cobra-tools' packages installed. To use another Python, add `--python FILE`. From the BEAST checkout:
 
 ```powershell
 python tools\build_pack.py --cobra-tools C:\path\to\cobra-tools --src C:\path\to\ReleaseGroupMaster\pack\ReleaseGroupMaster --out build

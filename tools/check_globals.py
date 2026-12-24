@@ -8,7 +8,7 @@ only _G and module bare, and only before its module(...) call; everything else g
 taken before it (local X = global.X). `luac -p` passes a file that reads any global, so this reads
 each file's `luac -l` listing. Exits 1, naming the files and globals, when any is unsafe.
 
-unsafe_globals is a copy of BEAST's tools/build_pack.py (bendoerr/BEAST, MIT,
+unsafe_globals is a copy of BEAST's tools/build_pack.py (bendoerr-planetzoo2-mods/BEAST, MIT,
 Copyright (c) 2026 Benjamin R. Doerr), so the check runs without a BEAST checkout.
 """
 import re
