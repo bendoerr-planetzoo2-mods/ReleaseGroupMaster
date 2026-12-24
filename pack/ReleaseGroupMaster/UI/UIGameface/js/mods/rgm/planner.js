@@ -30,6 +30,8 @@ export function createPlanner(source, env) {
     let first = null;                       // the species the player looks at is read first
     let status = 'loading', why = null;
     let turn = 0;                           // raised by open() and close(): older work stops
+    let working = null;                     // the turn that work() plans for now
+    let formed = false, shared = false;     // groups were made since the lists were chosen; the slots are shared
 
     const byId = id => list.find(s => s.id === id);
     const free = () => Math.max(0, slots.total - slots.used);
@@ -45,27 +47,46 @@ export function createPlanner(source, env) {
     // The biggest groups first
     const groupsOf = (s, groups) => groups.map(g => groupOf(s, g)).sort((a, b) => b.animals.length - a.animals.length || a.score - b.score || (a.key < b.key ? -1 : 1));
 
+    // The animals of a species that no group has taken since it was read, by their places
+    const isHere = (s, i) => !left.has(s.problem.animals[i].id);
+    const here = s => s.problem.animals.map((_, i) => i).filter(i => isHere(s, i));
+
     // Never comes back once open() or close() has been called: what waits for it ends there
     const plan = (s, price, ms) => new Promise(resolve => {
-        const mine = turn;
-        const problem = price ? createProblem({ animals: s.problem.animals, types: s.problem.types, pairs: s.problem.pairs, price }) : s.problem;
-        planInSlices(problem, randomOf(s.id), env, p => { if (mine === turn) resolve(p); }, ms ? { ms } : {});
+        const mine = turn, at = here(s), { animals, types, pairs } = s.problem;
+        const problem = createProblem({ animals: at.map(i => animals[i]), types, pairs: (a, b) => pairs(at[a], at[b]), price });
+        planInSlices(problem, randomOf(s.id), env, p => {
+            if (mine === turn) resolve({ groups: p.groups.map(g => ({ type: g.type, members: g.members.map(i => at[i]) })) });
+        }, ms ? { ms } : {});
     });
 
     // The plans to choose from when slots are short: with a price on each slot, fewer and bigger groups.
-    // Made once, for the species' own list and for All species
+    // Made once for the species' own list and for All species, and again when groups have taken animals
     async function priced(s) {
-        if (!s.priced) {
+        const n = here(s).length;
+        if (s.pricedFor !== n) {
             const all = [s.best];
             for (const price of PRICES) all.push(await plan(s, price, PRICED_MS));
             s.priced = all;
+            s.pricedFor = n;
         }
         return s.priced;
     }
-    // The best of them for each number of groups. Animals in groups made since are gone
-    function byCount(s, plans) {
-        const here = g => !g.members.some(i => left.has(s.problem.animals[i].id));
-        return fewer(plans.map(p => ({ groups: p.groups.filter(here) })), g => s.problem.worth(g.members));
+    // The best of them for each number of groups, less the groups with animals that are gone. What the lists
+    // show now comes first, so they only change for something better
+    const byCount = (s, plans, now = [s.ownPlan, s.sharedPlan]) => fewer([...now, ...plans].filter(Boolean).map(p => ({ groups: p.groups.filter(g => g.members.every(i => isHere(s, i))) })), g => s.problem.worth(g.members));
+
+    // The best plan, when there is a slot for each of its groups
+    function setBest(s, plans) {
+        s.best = byCount(s, plans).pop();
+        s.spare = here(s).length - s.best.groups.reduce((n, g) => n + g.members.length, 0);
+    }
+    // The species' own list: the best plan with no more groups than there are free slots
+    async function choose(s) {
+        const own = byCount(s, free() && s.best.groups.length > free() ? await priced(s) : [s.best]);
+        s.ownPlan = own[Math.min(free(), own.length - 1)];
+        s.own = groupsOf(s, s.ownPlan.groups);
+        s.cut = s.own.length < s.best.groups.length;       // by too few free slots
     }
 
     async function planSpecies(s) {
@@ -94,29 +115,62 @@ export function createPlanner(source, env) {
         s.problem = createProblem({ animals, types: data.types, pairs: (a, b) => data.pairs(place[a], place[b]) });
         s.status = 'planning';
         env.changed('plan');
-        s.best = await plan(s, 0);
-        const own = byCount(s, free() && s.best.groups.length > free() ? await priced(s) : [s.best]);
-        s.own = groupsOf(s, own[Math.min(free(), own.length - 1)].groups);
-        s.cut = s.own.length < s.best.groups.length;       // by too few free slots
-        s.spare = animals.length - s.best.groups.reduce((n, g) => n + g.members.length, 0);
+        setBest(s, [await plan(s)]);
+        await choose(s);
         s.status = 'ready';
         env.changed('plan');
     }
 
-    // More groups than slots: find the ones that release the most animals
+    // After groups are made there are fewer slots, and animals are gone
+    async function renew(s) {
+        // A group from another plan can have taken some of a group's animals: the others need a new one
+        const broken = s.best.groups.some(g => g.members.some(i => isHere(s, i)) && !g.members.every(i => isHere(s, i)));
+        setBest(s, broken ? [s.best, await plan(s)] : [s.best]);
+        const keys = () => s.own.map(g => g.key).join(), before = keys();
+        await choose(s);
+        if (keys() !== before) env.changed('plan');
+    }
+
+    // The list of All species. With more groups than slots, the ones that release the most animals
     async function shareSlots() {
-        const planned = list.filter(s => s.status === 'ready' && s.best.groups.length);
-        if (!free() || planned.reduce((n, s) => n + s.best.groups.length, 0) <= free()) return;
-        for (const s of planned) await priced(s);
+        const planned = list.filter(s => s.status === 'ready');
+        const few = free() > 0 && planned.reduce((n, s) => n + s.best.groups.length, 0) > free();
+        if (few) for (const s of planned) if (s.best.groups.length) await priced(s);
         // Groups can have been made meanwhile
-        share(planned.map(s => byCount(s, s.priced)), free()).forEach((groups, i) => { planned[i].shared = groupsOf(planned[i], groups); });
+        share(planned.map(s => byCount(s, (few && s.priced) || [s.best], [s.sharedPlan, s.ownPlan])), free()).forEach((groups, i) => {
+            planned[i].sharedPlan = { groups };
+            planned[i].shared = groupsOf(planned[i], groups);
+        });
         env.changed('plan');
+    }
+
+    // One thing after another, until all of it is done: the lists once a run has made groups, the species
+    // that aren't planned yet, and then the slots for all of them
+    async function work() {
+        if (working === turn) return;       // it comes to that too
+        const mine = working = turn;
+        for (;;) {
+            const next = list.find(s => s.id === first && s.status === 'waiting') || list.find(s => s.status === 'waiting');
+            if (formed && !making) {
+                formed = shared = false;
+                for (const s of list) if (s.status === 'ready') await renew(s);
+            }
+            else if (next) await planSpecies(next);
+            else if (!shared) {
+                shared = true;
+                await shareSlots();
+            }
+            else break;
+            if (mine !== turn) return;
+        }
+        working = null;
     }
 
     async function open() {
         const mine = turn += 1;
         status = 'loading';
         why = null;
+        formed = shared = false;
         results = [];
         cart.clear();
         env.changed('plan');
@@ -142,13 +196,7 @@ export function createPlanner(source, env) {
             why = String((e && e.message) || e);
         }
         env.changed('plan');
-        for (;;) {
-            const next = list.find(s => s.id === first && s.status === 'waiting') || list.find(s => s.status === 'waiting');
-            if (!next) break;
-            await planSpecies(next);
-            if (mine !== turn) return;
-        }
-        await shareSlots();
+        await work();
     }
 
     // ----- the cart
@@ -209,12 +257,16 @@ export function createPlanner(source, env) {
             making.group = null;
             results.push(r);
             // Not sure counts as gone: its animals may be in a group by now
-            if (r.ok || r.unsure) gone(g);
+            if (r.ok || r.unsure) {
+                gone(g);
+                formed = true;
+            }
             env.changed('plan');
             if (making.done < groups.length && !making.stopping) await wait(env.pause());
         }
         making = null;
         env.changed('cart');
+        if (mine === turn) await work();
     }
 
     return {
