@@ -1,7 +1,5 @@
 -- The reserve engine on a stand-in for the game: the list, a run both ways, every way a release can
 -- end, and what happens when the player leaves.
--- Run from the repo's root: lua5.3 tests/lua/test_reserve.lua
--- The game's calls here are stand-ins, so the real game can still differ.
 
 local nPassed, nFailed = 0, 0
 local function check(bOk, sWhat)

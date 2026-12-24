@@ -1,7 +1,5 @@
 -- Making release groups on a stand-in for the game's Release Groups tab: a group made, and every way
 -- it can fail, always with one answer and no unfinished group left behind.
--- Run from the repo's root: lua5.3 tests/lua/test_groups.lua
--- The game's calls here are stand-ins, so the real game can still differ.
 
 local nPassed, nFailed = 0, 0
 local function check(bOk, sWhat)

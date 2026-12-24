@@ -1,6 +1,4 @@
 -- The mod's entry for BEAST: its name, version and the BEAST it needs.
--- Run from the repo's root: lua5.3 tests/lua/test_registration.lua
--- module() below stands in for the game's.
 
 local nFailed = 0
 local function check(bOk, sWhat)

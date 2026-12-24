@@ -1,7 +1,5 @@
 -- Reading the storage on a stand-in for the game's Release Groups tab: the species, their animals and
 -- limits, and every way it can go wrong, always with one answer.
--- Run from the repo's root: lua5.3 tests/lua/test_storage.lua
--- The game's calls here are stand-ins, so the real game can still differ.
 
 local nPassed, nFailed = 0, 0
 local function check(bOk, sWhat)
@@ -431,7 +429,7 @@ local function outsOf(t2)
 	return table.concat(s, ", ")
 end
 open({ tTags = { z1 = 4, z3 = 4, z5 = 4, fish1 = 4 } })
-G.tSpecies.Oryx = { a1 = animal("Bo", 1, 1), z1 = zoo("Bo", 1), z2 = zoo("Bo", 0), z3 = zoo("Dalili", 1, { 0.5, 0.75, 1, 1 / 3 }), z4 = zoo("Dalili", 1, { 0.5, 0.75, 1, 5 / 12 }),
+G.tSpecies.Oryx = { a1 = animal("Bo", 1, 1), z1 = zoo("Bo", 1), z2 = zoo("Bo", 0), z3 = zoo("Dahlia", 1, { 0.5, 0.75, 1, 1 / 3 }), z4 = zoo("Dahlia", 1, { 0.5, 0.75, 1, 5 / 12 }),
 	z5 = zoo("Ade", 0, { 1, 1, 1, 1 }), z6 = zoo("Ade", 0, { 1, 1, 1, 1 }), z7 = zoo("Sold", 0, nil, true), z8 = zoo("Twin", 0, nil, true), z9 = zoo("Twin", 0) }
 G.tSpecies.Oryx.z1.bQuiet = true
 G.tSpecies.Zebra = { y1 = zoo("Bo", 1) }
