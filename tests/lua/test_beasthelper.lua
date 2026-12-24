@@ -1,6 +1,3 @@
--- The BEAST helper (tests/lua/beast.lua): whether a test that runs
--- BEAST's own code skips, runs or fails, by BEAST, CI and BEAST_REQUIRED.
-
 local fnRealGetenv, fnRealExit, fnRealPrint, fnRealOpen = os.getenv, os.exit, print, io.open
 local nPassed, nFailed = 0, 0
 local SKIP = "skip: the test line"

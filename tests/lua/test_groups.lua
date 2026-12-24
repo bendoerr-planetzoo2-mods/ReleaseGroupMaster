@@ -1,6 +1,3 @@
--- Making release groups on a stand-in for the game's Release Groups tab: a group made, and every way
--- it can fail, always with one answer and no unfinished group left behind.
-
 local nPassed, nFailed = 0, 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -32,15 +29,12 @@ local function message(sEvent, sId)
 	G.bTelling = false
 end
 
--- The tab. The player can select another group at any time
 local mode = {
 	SelectReleaseGroup = function(_, s)
 		note(s == G.sSelected and "WINDOW OPENED" or "select " .. s)
 		G.sSelected = s
 	end,
 }
--- The calls below the tab's functions: each works on the group it is given. A group is complete with two
--- animals
 local wild = {
 	GetSelectedHUBReleaseGroup = function() return G.sSelected end,
 	IsPendingReleaseGroup = function(_, s) return G.tPending[s] ~= nil end,
@@ -149,7 +143,6 @@ local function ended(sWant, sWhat, nLeft)
 	check(string.find(table.concat(G.tLog, ", "), "WINDOW", 1, true) == nil, sWhat .. ": the game's window stays shut")
 end
 
--- A group made
 open()
 fnMake("k1", "Oryx", 3, "a,b,a")
 check(#G.tLog == 0, "the page's event does no work by itself")
@@ -164,13 +157,11 @@ for i = 2, 4, 2 do
 	check(G.tTimes[i] - G.tTimes[i - 1] >= 0.19, "a moment between animals: " .. (G.tTimes[i] - G.tTimes[i - 1]))
 end
 
--- The pace, and a slow game
 open({ nAnswer = 3 })
 fnMake("k", "Oryx", 3, "a,b")
 run(23)
 ended("RGM_Made k ok guid-1", "a slow game")
 
--- What can go wrong
 open({ bFull = true })
 fnMake("k", "Oryx", 3, "a,b")
 run(13)
@@ -209,7 +200,6 @@ wild.SaveChangesToPendingReleaseGroup = fnSave
 ended("RGM_Made k failed: The game has changed: SaveChangesToPendingReleaseGroup is missing", "a function the game no longer has")
 check(#G.tLog == 0, "nothing is begun then")
 
--- An error of the server at another time isn't this group's
 open()
 fnMake("k", "Oryx", 3, "a,b")
 run(0.5)
@@ -217,7 +207,6 @@ Groups.OnServerError(5, nil, 49)
 run(6)
 ended("RGM_Made k ok guid-1", "an earlier error")
 
--- Asked twice, or for nothing
 open()
 fnMake("k1", "Oryx", 3, "a,b")
 fnMake("k2", "Oryx", 3, "c,d")
@@ -229,7 +218,6 @@ fnMake("k4", "Oryx", 3, "")
 fnMake("k5", "Oryx", nil, "c")
 is(tSent[4] .. ", " .. tSent[5], "RGM_Made k4 failed: Nothing to make, RGM_Made k5 failed: Nothing to make", "nothing to make")
 
--- The player leaves the tab
 open()
 fnMake("k", "Oryx", 3, "a,b")
 run(0.8)
@@ -253,7 +241,6 @@ Groups.OnLeave(mode)
 check(string.find(table.concat(G.tLog, ", "), "delete", 1, true) == nil, "one the server is finishing isn't deleted")
 ended("RGM_Made k unsure: The Release Groups tab was closed before the game's answer", "left while finalizing", 1)
 
--- The player's own unfinished group P stays theirs, whatever they click and whenever
 local function log() return table.concat(G.tLog, ", ") end
 local function theirs(sWhat)
 	check(G.tPending.P ~= nil and #G.tPending.P == 1 and string.find(log() .. ",", " P[ ,]") == nil, sWhat .. ": the player's group is untouched: " .. log())
@@ -296,7 +283,6 @@ mode.SelectReleaseGroup = fnSelect
 theirs("a select that throws")
 check(string.find(tSent[1], "no such group", 1, true) ~= nil and left() == 0, "and RGM's group goes: " .. log())
 
--- A server error while the group is being finalized
 open({ nCommit = 1.5 })
 fnMake("k", "Oryx", 3, "a,b")
 run(1.6)

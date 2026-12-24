@@ -1,4 +1,3 @@
-// The planner: species read and planned one after another, the cart, the slots, and the groups made
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formAnyTime, most } from './helpers/forming.mjs';
@@ -9,7 +8,6 @@ const { PRICES } = await import('../pack/ReleaseGroupMaster/UI/UIGameface/js/mod
 
 const named = (t, name) => ({ ...t, name });
 const pair = [named(type('pair', 1, 1), 'Pair')];
-// n animals, males and females in turn; low genes first
 const animals = (prefix, n, o = () => ({})) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, name: `N${String(i).padStart(2, '0')}`, female: i % 2 === 1, stage: 'adult',
     genes: { vitality: 0.5, longevity: i / 100, fertility: 0.5, immunity: 0.5 }, out: null, ...o(i) }));
 

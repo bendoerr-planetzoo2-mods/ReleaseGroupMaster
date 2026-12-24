@@ -15,14 +15,12 @@ local M = module(...)
 M.Go = function() return pcall(function() end) end
 """
 
-# a bare global after module(...) (print), and one inside a function (os)
 PLANTED = """local global = _G
 local M = module(...)
 print("bare after module")
 M.Go = function() return os.time() end
 """
 
-# _G and module are fine before module(...), not after
 LATE_G = """local M = module(...)
 local g = _G
 """

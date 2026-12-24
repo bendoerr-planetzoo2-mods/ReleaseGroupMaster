@@ -1,5 +1,3 @@
--- The mod's entry for BEAST: its name, version and the BEAST it needs.
-
 local nFailed = 0
 local function check(bOk, sWhat)
 	if not bOk then
@@ -42,7 +40,6 @@ check(tMod.name == "ReleaseGroupMaster", "its name")
 check(string.find(tostring(tMod.version), "^%d+%.%d+%.%d+$") ~= nil, "its version is x.y.z")
 check(tMod.needsBEAST == "0.1", "it needs BEAST 0.1")
 
--- What BEAST calls goes on to the engine
 check(package.loaded["RGM.Reserve"] == nil, "registering loads no module")
 local tCalls, fnPause = {}, nil
 package.loaded["RGM.Reserve"] = {

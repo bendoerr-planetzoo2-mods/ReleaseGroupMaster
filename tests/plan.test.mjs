@@ -1,4 +1,3 @@
-// The plan: the score, the limits, the bound, the exact plan, matching, the search and the slots
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, herd, random, type } from './helpers/herds.mjs';
@@ -13,7 +12,6 @@ const animal = (female, longevity = 0.5, fertility = 0.5, immunity = 0.5, vitali
 const close = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} and ${b}`);
 const everyone = p => p.males.concat(p.females);
 
-// Every plan there is, one by one: only for a handful of animals
 function bruteForce(p) {
     const n = p.n;
     const groups = [];

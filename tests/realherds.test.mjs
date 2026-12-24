@@ -1,5 +1,4 @@
-// The plan under the game's own limits, on made-up herds and on a real storage. Local only: the game's
-// limits aren't in this repo. RGM_LIMITS names the folder that holds wts/release-group-limits.csv and
+// Local only: the game's limits aren't in this repo. RGM_LIMITS names the folder that holds wts/release-group-limits.csv and
 // data/22-storage.txt.
 import test from 'node:test';
 import assert from 'node:assert/strict';

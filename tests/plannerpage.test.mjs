@@ -1,4 +1,3 @@
-// The Group Planner page on a planner with a made-up storage: what it shows, and what a click does
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDocument } from './helpers/dom.mjs';

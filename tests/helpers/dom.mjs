@@ -1,4 +1,3 @@
-// A small stand-in for the page's DOM, for the page's tests: elements with classes, children, listeners and styles.
 export function node(tag = 'div') {
     const classes = new Set();
     const listeners = {};
@@ -27,10 +26,8 @@ export function node(tag = 'div') {
         listenersOf: ev => listeners[ev] || [],
         blur() { n.blurs += 1; n.fire('blur'); },
         blurs: 0,
-        // every element under this one with the class, in page order
         all(cls) { return n.children.flatMap(c => (c.classList.contains(cls) ? [c] : []).concat(c.all(cls))); },
         one(cls) { return n.all(cls)[0] || null; },
-        // the text under it, a space between elements
         text() { return [n.textContent].concat(n.children.map(c => c.text())).filter(Boolean).join(' '); },
     };
     return n;

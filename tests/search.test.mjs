@@ -1,4 +1,3 @@
-// The search, the slices it runs in, and the slots: each against the exact answer
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, herd, random, type } from './helpers/herds.mjs';
@@ -115,7 +114,6 @@ test('planNow takes the way that fits the species', () => {
 });
 
 test('in slices: each short, rests between, one answer, and none once cancelled', () => {
-    // Every look at the clock takes 1 ms
     const make = () => {
         const waiting = [];
         let t = 0;

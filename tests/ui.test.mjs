@@ -1,4 +1,3 @@
-// The pages' pieces: numbers, texts cut to their room, the scrollbar, the tooltip
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDocument } from './helpers/dom.mjs';
