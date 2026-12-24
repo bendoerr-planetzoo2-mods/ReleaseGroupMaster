@@ -59,8 +59,8 @@ Read this first. Updated: 2026-12-21.
 | Lua tests | `BEAST=<BEAST checkout> lua tests/lua/test_<name>.lua`. Without `BEAST`, `test_beast.lua` is skipped and says so, unless `CI` is set or `BEAST_REQUIRED=1`: then it fails. CI checks out BEAST's `main` and sets `BEAST` |
 | Global names | `python tools/check_globals.py --luac <luac> pack/ReleaseGroupMaster/Main/*.lua`; its own test: `python tests/test_check_globals.py <luac>` |
 | Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"`. With `RGM_LIMITS=<the session findings' folder>` the plan is also tested under the game's own limits; without it those tests are skipped and say so |
-
-4.1. GitHub's checks fail on the private repos for now, for billing reasons. Run every suite locally and say so in the PR.
+| Test builds | Every push to `main` whose tests pass publishes the pack as a pre-release, `v<version>.<yymmddhhmmss>` (the commit's time, UTC). The version in the game does not change (`.github/workflows/ci.yml`, job `pack`, which runs BEAST's `pack.yml`) |
+| Cut a release | 1. Bump `version` in `pack/ReleaseGroupMaster/Main/database.releasegroupmasterluadatabase.lua`, and both copies of it on the `sVersion` line of `tests/lua/test_beast.lua`, in a pull request and merge it. 2. Preview: `gh workflow run release.yml -f tag=vX.Y.Z`, then read the run summary. 3. The owner pushes the tag on `main`: `git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z`. The release publishes only once CI on that commit has passed, and waits up to 20 minutes for a run still going |
 
 ## 5. Layout
 
