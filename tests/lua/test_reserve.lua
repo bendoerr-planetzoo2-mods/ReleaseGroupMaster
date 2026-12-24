@@ -1,8 +1,3 @@
--- The reserve engine on a stand-in for the game: the list, a run both ways, every way a release can
--- end, and what happens when the player leaves.
--- Run from the repo's root: lua5.3 tests/lua/test_reserve.lua
--- The game's calls here are stand-ins, so the real game can still differ.
-
 local nPassed, nFailed = 0, 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -20,8 +15,8 @@ function module(sName)
 end
 
 local STEP = 0.1
-local G                 -- the game
-local tSent, tOn        -- what the page got, and its listeners
+local G
+local tSent, tOn
 local Reserve
 
 local function game(tOptions)
@@ -43,7 +38,6 @@ local function message(sId, sEvent, t)
 	end
 end
 
--- The game takes a release: the server answers after nAnswer seconds
 local function take(sId)
 	G.tDue[#G.tDue + 1] = { n = G.nClock + G.nAnswer, fn = function()
 		if G.bSilent then
@@ -147,7 +141,6 @@ local oView = {
 	TriggerEventAtNextAdvance = function(_, sEvent, t) tSent[#tSent + 1] = { sEvent, t } end,
 }
 
--- A new game with the page open. nPause: BEAST's action pause
 local function open(tOptions, nPause)
 	RGMState = nil
 	package.loaded["RGM.Reserve"] = nil
@@ -204,7 +197,6 @@ local function logged(sPattern)
 	return n
 end
 
--- What the page got of a kind, as text
 local function got(sEvent)
 	local t = {}
 	for _, e in ipairs(tSent) do
@@ -225,7 +217,6 @@ local function is(sGot, sWant, sWhat)
 	check(sGot == sWant, sWhat .. "\n     got  " .. sGot .. "\n     want " .. sWant)
 end
 
--- The list
 open({ tCredits = { a = 1067 } })
 G.tGroups.b.bCanBeReleased = false
 tOn.RGM_List(1)
@@ -315,7 +306,6 @@ run(0.2)
 is(got("RGM_Groups"), "The game has changed: RequestReleaseCommittedGroup is missing", "a call the game no longer has")
 wild.RequestReleaseCommittedGroup = fnRelease
 
--- A run without the cutscene
 open()
 tOn.RGM_Release("a,b,a", false)
 check(#G.tLog == 0, "a release doesn't start in the page's event")
@@ -329,7 +319,6 @@ run(4)
 check(logged("^credits") > 0, "it is read again later")
 is(calls(), "listen 7, release a, release b, unlisten 7, autosave owner zooauto, reserve zoo-1, work out", "and the game asked for what is missing")
 
--- The pause between groups, and one group at a time
 open(nil, 3)
 local nFirst, nSecond
 tOn.RGM_Release("a,b", false)
@@ -346,7 +335,6 @@ run(5)
 is(got("RGM_Done"), "1 500", "and the first one goes on")
 check(Reserve.Release("", false) == false and Reserve.Release(nil, false) == false, "a run of nothing is refused")
 
--- Rows that can't go
 open()
 G.tGroups.a.bCanBeReleased = false
 tOn.RGM_Release("a,x,b", false)
@@ -358,7 +346,6 @@ tOn.RGM_Release("a,b", false)
 run(5, function() if G.tGroups.a == nil and G.tGroups.b then G.tGroups.b.bCanBeReleased = false end end)
 is(got("RGM_Group"), "a releasing, a released 500, b failed: Not for this reserve", "each group is looked at again just before it goes")
 
--- The server says no
 open({ bRefuse = true })
 tOn.RGM_Release("a,b", false)
 run(6)
@@ -383,7 +370,6 @@ message("other", "CommittedGroupRewardCC", { nRewardCC = 9 })
 run(4)
 is(got("RGM_Group"), "a releasing, a released 500", "nor is another group's answer")
 
--- The reward comes late, or never
 open({ bLateReward = true })
 tOn.RGM_Release("a", false)
 run(3)
@@ -394,7 +380,6 @@ run(4)
 is(got("RGM_Group"), "a releasing, a released", "a release with no reward told")
 is(got("RGM_Done"), "1 0", "counts, with no credits")
 
--- No answer
 open({ bSilent = true })
 tOn.RGM_Release("a,b", false)
 run(9)
@@ -448,7 +433,6 @@ is(got("RGM_Group"), "a releasing", "one long frame isn't silence")
 run(3)
 is(got("RGM_Group"), "a releasing, a released 500", "and the answer after it counts")
 
--- Stop
 open()
 tOn.RGM_Release("a,b", false)
 tOn.RGM_Stop(1)
@@ -472,7 +456,6 @@ check(Reserve.Release("b", false), "Stop with no run leaves the next one alone")
 run(3)
 is(got("RGM_Done"), "1 500 stopped, 1 500", "it runs")
 
--- The autosave waits for one in progress
 open({ bSaving = true })
 tOn.RGM_Release("a", false)
 run(5)
@@ -481,7 +464,6 @@ G.bSaving = false
 run(1)
 check(logged("autosave") == 1, "then one autosave")
 
--- With the cutscene
 open()
 tOn.RGM_Release("a,b", true)
 run(40)
@@ -515,7 +497,6 @@ run(30, nil, true)
 run(5)
 is(got("RGM_Group"), "a releasing, a released 500, b releasing, b released 500", "the run goes on after a visit to the hub")
 
--- The reserves that suit each group, by the check the game's map makes
 local tScenarios = { A = { { code = "Zoo_1", label = "[Zoo]" }, { sWildAreaName = "Wild_6", label = "[6 Tanzania]" } }, B = { { sWildAreaName = "Default", label = "[Zoo 4]" }, { sWildAreaName = "Wild_1", label = "[1 Rift]" }, { sWildAreaName = "Wild_2", label = "[2 Highlands]" } } }
 package.loaded["Database.GameDatabase"] = {
 	GetAllCareerPacks = function() note("packs") return G.bNoPacks and {} or { { sets = { "A", "B" } } } end,
@@ -549,7 +530,6 @@ is(suits(), "a=? b=? c=?", "without the game's check they aren't known, and the 
 ask({ tSuits = { a = "", b = "", c = "" }, bNoPacks = true })
 is(suits(), "a=? b=? c=?", "nor without its reserves")
 
--- The reserve closes
 open()
 tOn.RGM_Release("a,b", false)
 run(0.2)

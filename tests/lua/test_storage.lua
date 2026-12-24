@@ -1,8 +1,3 @@
--- Reading the storage on a stand-in for the game's Release Groups tab: the species, their animals and
--- limits, and every way it can go wrong, always with one answer.
--- Run from the repo's root: lua5.3 tests/lua/test_storage.lua
--- The game's calls here are stand-ins, so the real game can still differ.
-
 local nPassed, nFailed = 0, 0
 local function check(bOk, sWhat)
 	if bOk then
@@ -52,7 +47,6 @@ local function game(tOptions)
 	tSent, tOn = {}, {}
 end
 
--- What the create window shows, a moment after it's asked
 local function later(fn, n) G.tDue = G.tDue or {} G.tDue[#G.tDue + 1] = { n = G.nClock + (n or G.nDelay), fn = fn } end
 local wild = {
 	GetAnimalsThatCanBeReleasedForSpecies = function(_, s)
@@ -68,14 +62,12 @@ local function message(sEvent, sId)
 		fn({ { sEvent = sEvent, sReleaseGroupGUID = sId } })
 	end
 end
--- The tab: the player can select another group
 mode = {
 	SelectReleaseGroup = function(_, s)
 		note(s == G.sSelected and "WINDOW OPENED" or "select " .. s)
 		G.sSelected = s
 	end,
 }
--- The calls below the tab's functions: groups made, their edit window's data, groups deleted
 wild.IsPendingReleaseGroup = function(_, s) return G.tPending[s] ~= nil end
 wild.CreateNewPendingReleaseGroup = function(_, sSpecies, nType)
 	note("make " .. sSpecies .. " " .. nType)
@@ -270,7 +262,6 @@ local function tidy(sWhat)
 	check(G.nCategory == 2, sWhat .. ": the Storage tab's list is closed again")
 end
 
--- The species with animals in storage
 open()
 tOn.RGM_Species(1)
 check(#tSent == 0 and G.nAsked == nil, "the page's event does no work by itself")
@@ -300,8 +291,7 @@ tOn.RGM_Species(1)
 run(1)
 is(why(), "The game hasn't loaded its species", "no list of species")
 
--- One species: its animals, and what its types ask. Two or more males and no five females: only the
--- bachelors could be made, and they need a juvenile, so no empty group is made
+-- Two or more males and no five females: only the bachelors could be made, and they need a juvenile, so no empty group is made
 open()
 tOn.RGM_Stock("Oryx")
 run(0.3)
@@ -330,7 +320,6 @@ run(1)
 check(tSent[3][2].types[1].any == 15 and tSent[3][2].types[1].health == 0.3, "a shoal counts animals of any sex, and has a health")
 check(string.find(log(), "make", 1, true) == nil, "no empty group of a shoal")
 
--- The empty group: the game's own warnings, and the player's tags
 local function herd(nMales, nFemales)
 	local t2 = {}
 	for i = 1, nMales do t2["m" .. i] = animal("M" .. i, 0, 1) end
@@ -376,7 +365,6 @@ tOn.RGM_Stock("Oryx")
 run(1)
 is(log(), "", "all of them on the Market: no empty group")
 
--- The player's tags, from the Storage tab's list. Its search and filters are theirs: set aside, and put back
 local function filters() return G.tFilters.sFilterText .. " " .. G.tFilters.nAgeMin end
 local LIST = "category 0, reset, no text, request, filters, category 2"
 local function hubLog() return table.concat(G.tHub, ", ") end
@@ -431,7 +419,7 @@ local function outsOf(t2)
 	return table.concat(s, ", ")
 end
 open({ tTags = { z1 = 4, z3 = 4, z5 = 4, fish1 = 4 } })
-G.tSpecies.Oryx = { a1 = animal("Bo", 1, 1), z1 = zoo("Bo", 1), z2 = zoo("Bo", 0), z3 = zoo("Dalili", 1, { 0.5, 0.75, 1, 1 / 3 }), z4 = zoo("Dalili", 1, { 0.5, 0.75, 1, 5 / 12 }),
+G.tSpecies.Oryx = { a1 = animal("Bo", 1, 1), z1 = zoo("Bo", 1), z2 = zoo("Bo", 0), z3 = zoo("Dahlia", 1, { 0.5, 0.75, 1, 1 / 3 }), z4 = zoo("Dahlia", 1, { 0.5, 0.75, 1, 5 / 12 }),
 	z5 = zoo("Ade", 0, { 1, 1, 1, 1 }), z6 = zoo("Ade", 0, { 1, 1, 1, 1 }), z7 = zoo("Sold", 0, nil, true), z8 = zoo("Twin", 0, nil, true), z9 = zoo("Twin", 0) }
 G.tSpecies.Oryx.z1.bQuiet = true
 G.tSpecies.Zebra = { y1 = zoo("Bo", 1) }
@@ -458,13 +446,11 @@ tOn.RGM_Stock("Oryx")
 run(6)
 is(why(), "The game didn't show the animals' storage tags", "opened again without a list: the old tags don't count")
 
--- Two that nothing tells apart, with the Keep or the listing on the second row
 open({ tTags = { z2 = 4 } })
 G.tSpecies.Oryx = { z1 = zoo("Ade", 0), z2 = zoo("Ade", 0), z3 = zoo("Twin", 0), z4 = zoo("Twin", 0, nil, true) }
 tOn.RGM_Stock("Oryx")
 run(3)
 is(outsOf(tSent[1][2].animals), "z1 4, z2 4, z3 0 listed, z4 0 listed", "the second row counts as much as the first")
--- One of the two rows is missing: whose is the other? Neither is taken
 for _, sGone in ipairs({ "z1", "z2" }) do
 	for _, bOwnId in ipairs({ false, true }) do
 		open({ tTags = { z2 = 4 }, sNoRow = sGone })
@@ -475,13 +461,11 @@ for _, sGone in ipairs({ "z1", "z2" }) do
 		is(outsOf(tSent[1][2].animals), "z1 0 not shown, z2 0 not shown, z3 0", "one row for two animals, " .. sGone .. " has none")
 	end
 end
--- The list comes in two parts, the Keep's row in the second
 open({ tTags = { z2 = 4 }, nFirst = 2 })
 G.tSpecies = { Oryx = { a1 = animal("Ada", 0, 1), z1 = zoo("Ade", 0), z2 = zoo("Ade", 0) } }
 tOn.RGM_Stock("Oryx")
 run(3)
 is(outsOf(tSent[1][2].animals), "a1 0, z1 4, z2 4", "the first part isn't enough")
--- The list comes late and lacks an animal: the others are planned, whatever the moment
 for i = 0, 40 do
 	open({ sNoRow = "a2", nList = 3.6 + i * 0.03 })
 	tOn.RGM_Species(1)
@@ -532,7 +516,6 @@ tOn.RGM_Species(1)
 run(1)
 check(#tSent == 1 and why() == nil and #tSent[1][2].species == 0 and #G.tHub == 0, "nothing in storage: nothing to look up")
 
--- Left, or asked again, while the list is open
 for i = 1, 20 do
 	open({ tFilters = { sFilterText = "Ada", nAgeMin = 1 } })
 	tOn.RGM_Species(1)
@@ -583,7 +566,6 @@ is(filters(), "Ada 1", "the filters are back after it")
 tidy("a request that fails")
 planetHub.StorageUIRequestData = fnRequest
 
--- A group being made waits for the empty one, and the other way round
 open()
 G.tSpecies.Oryx = herd(2, 6)
 tOn.RGM_Stock("Oryx")
@@ -598,7 +580,6 @@ run(0.1)
 check(#tSent == 1, "and the answer after that")
 tidy("a busy tab")
 
--- What can go wrong with it
 open({ bFull = true })
 G.tSpecies.Oryx = herd(2, 6)
 tOn.RGM_Stock("Oryx")
@@ -678,7 +659,6 @@ check(next(G.tPending) == nil, "asked for, not there yet")
 Storage.OnLeave(mode)
 run(1)
 tidy("left before the group was there")
--- Another question between a species' two empty groups
 open()
 G.tSpecies.Oryx = herd(2, 2)
 G.tTypes.Oryx = { ["3"] = { groupType = 3, animalGroupName = "[F]", genders = { ["0"] = { gender = 1, value = 1 } }, genetics = {} },
@@ -694,7 +674,6 @@ run(2)
 check(#tSent == 1 and tSent[1][2].id == "Fish", "the new question is answered")
 tidy("asked between two groups")
 
--- The player's own unfinished group P is never touched, whatever is selected and whenever they leave
 for i = 1, 60 do
 	open()
 	G.tSpecies.Oryx, G.sSelected = herd(2, 6), "P"
@@ -709,7 +688,6 @@ for i = 1, 60 do
 	tidy("P after " .. i .. " frames")
 end
 
--- Many animals: a few a frame
 local tHerd = {}
 for i = 1, 35 do tHerd[string.format("h%02d", i)] = animal("H" .. i, i % 2, 1) end
 open()
@@ -735,7 +713,6 @@ run(1)
 is(log(), "species Oryx, type 0, type 2", "the limits start again after it")
 check(#tSent == 1 and #tSent[1][2].types == 2 and tSent[1][2].types[1].males == 1, "with the right species' types")
 
--- What can go wrong
 open({ sThrow = "a2" })
 tOn.RGM_Stock("Oryx")
 run(1)

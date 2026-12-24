@@ -1,6 +1,5 @@
 -- BEAST=<a BEAST checkout> for the tests that run BEAST's own code. Unset, they skip, unless CI is set or
 -- BEAST_REQUIRED=1: then a missing BEAST fails. A BEAST that isn't a checkout always fails.
--- Usage: local sBeast = dofile("tests/lua/beast.lua")(sSkipLine)  -- nil: skipped, sSkipLine printed
 return function(sSkip)
 	local sCI = os.getenv("CI")
 	local bRequired = (sCI ~= nil and sCI ~= "") or os.getenv("BEAST_REQUIRED") == "1"

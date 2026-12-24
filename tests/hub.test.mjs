@@ -1,10 +1,8 @@
-// The hub's side: the button on the Release Groups tab, and the page it opens
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDocument } from './helpers/dom.mjs';
 const { install } = await import('../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/hub.js');
 
-// The header as the game draws it, and the few calls the button uses that the stand-in page lacks
 function dress(n) {
     n.querySelectorAll = s => n.all(s.slice(1)).map(dress);
     n.querySelector = s => n.querySelectorAll(s)[0] || null;
@@ -25,7 +23,6 @@ function open(o = {}) {
         return dress(e);
     };
     const button = cls => make(`Button_root ${cls}`, make(`Button_icon ${cls}`));
-    // The classes as the game has them on this tab
     const filters = make('AnimalMarketReleaseGroups_headerFilters', ...(o.noWhite ? [] : [button('round roundInputIconOutsideTop white hover toggled')]), button('round40 secondary roundInputIconOutsideTop disabled'));
     const bar = make('CapacityBar_root'), right = make('AnimalMarketReleaseGroups_rightSideHeader', bar);
     const root = make('AnimalMarketReleaseGroups_root', filters, right);

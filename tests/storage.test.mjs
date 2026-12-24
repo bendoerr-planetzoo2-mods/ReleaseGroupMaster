@@ -1,4 +1,3 @@
-// The Group Planner's source on a stand-in for Lua: its questions, and the answers in the planner's shape
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { createStorage, diversityOf } = await import('../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/storage.js');

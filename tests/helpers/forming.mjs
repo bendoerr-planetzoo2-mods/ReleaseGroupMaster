@@ -1,4 +1,3 @@
-// Groups formed at any time while the slots are short, and the most animals that could still be released
 import { SPECIES, herd, random } from './herds.mjs';
 
 const MEANS = ['longevity', 'fertility', 'immunity'];
@@ -12,7 +11,6 @@ export function most(animals, types, pairs, slots) {
             && (!pair.length || pair.reduce((a, b) => a + b, 0) / pair.length >= t.diversity - 1e-6))) sets.push([set, who.length]);
     }
     const known = new Map();
-    // The first animal that is free goes in no group, or in one of its sets
     const go = (free, groups) => {
         if (!free || !groups) return 0;
         const key = free * 128 + groups;

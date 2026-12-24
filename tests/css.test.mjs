@@ -1,5 +1,3 @@
-// The stylesheet: nothing the game's page engine doesn't support, every class used has a style and
-// the other way round, and the columns fit the page
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -47,7 +45,6 @@ const row = pane => pane - PANE - WELL - rem('RGM_tick', 'width') - rem('RGM_tic
 
 test('the columns fit the page', () => {
     const page = Number(lua.match(/width = (\d+), where = "park"/)[1]);
-    // Less the row's edge and padding
     const room = row(page - 2 * rem('RGM_main', 'padding') - rem('RGM_right', 'width') - rem('RGM_right', 'margin-left')) - 2 * 0.1111111111 - 2 * 0.2777777778;
     const sum = list => list.reduce((n, c) => n + rem(`RGM_c${c}`, 'width'), 0), same = ['Picture', 'Species', 'Type', 'Animals', 'Credits'];
     const wide = Number(css.match(/\.RGM_wide \{\s*width: ([\d.]+)rem/)[1]);

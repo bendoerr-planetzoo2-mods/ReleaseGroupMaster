@@ -1,4 +1,3 @@
-// The Reserve Release page: the list, picking, a run as Lua tells it, and what is asked of Lua
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDocument } from './helpers/dom.mjs';
@@ -173,7 +172,6 @@ test('a run: each group\'s state, the count, the credits, its end', () => {
     assert.deepEqual([p.run(), p.facts().Released, p.facts().Earned, p.body.one('RGM_why').textContent], ['Last release', '1 of 2', '120', '']);
     assert.ok(p.body.all('BEAST_button').find(b => b.textContent === 'Stop').classList.contains('RGM_off'));
     assert.ok(p.body.one('RGM_why').classList.contains('RGM_off'), 'no empty line under the credits');
-    // Lua's new list: a is gone, b is still there
     p.page.onGroups({ groups: [group('b', { animals: 3, credits: undefined })] });
     assert.deepEqual([p.row(0), p.row(1)], ['Oryx [Mixed] 6 120 Released', 'Oryx [Mixed] 3 50 The server refused it'], 'results stay in sight; a reward left out is kept');
     assert.equal(p.count(), 'Release Groups 1 group');
