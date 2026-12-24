@@ -27,14 +27,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # The mod's registration is tested against BEAST's own code. Move the commit forward when
-      # Release Group Master uses something newer.
+      # BEAST's main, for the tests that run BEAST's own code (tests/lua/beast.lua). They fail without it here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: bendoerr-planetzoo2-mods/BEAST
-          ref: 31d0347f1beff02c6f970f3e0802ac0eef033404
           path: beast
           persist-credentials: false
+      - name: BEAST under test
+        run: git -C beast log -1 --format='BEAST %H %cI %s'
 
       # The game's Lua is 5.3 (cobra-tools bundles luac 5.3.6; Ubuntu 24.04 ships 5.3.6).
       - name: Install Lua 5.3
