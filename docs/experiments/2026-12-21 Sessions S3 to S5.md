@@ -149,4 +149,16 @@ The members were the planned ones, and the game marked every group "Ready for Re
 
 9.2. **Two faults:** the 14 that weren't "for sale" were waited for in vain, which stopped the whole Planner. The other 63 were left out as listed, though they aren't. S8 missed both, because after a fresh start every row had a permanent ID.
 
-9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: each of the 187 animals whose row was caught matches one row, 112 by permanent ID and 75 by its marks, and none counts as listed. The 75 have no ID to hold the match against; no two of the rows look alike. In the game: not seen yet.
+9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: each of the 187 animals whose row was caught matches one row, 112 by permanent ID and 75 by its marks, and none counts as listed. The 75 have no ID to hold the match against; no two of the rows look alike.
+
+9.4. **Seen in the game**, in one start with the fixed build:
+
+| Tried | Result |
+|---|---|
+| The Planner right after starting the game | 204 animals, 15 groups. Every row had a permanent ID, so this doesn't test the fix |
+| A Cape buffalo without a tag sent to the zoo and back to storage. More animals went from the zoo to storage meanwhile | The nine newest rows give numbers of the open zoo |
+| The Planner after that | It plans: 211 animals, 18 groups. The buffalo is in one of them, and 4 other buffalo are left out as tagged Keep |
+| Forming the group with that buffalo | Formed. The game shows it as "Ready for Release" |
+| Quitting | Clean, and the zoo was saved |
+
+9.5. **Not checked:** whether the game called that buffalo for sale. So it is still open whether the server accepts a group with an animal that is wrongly called for sale.
