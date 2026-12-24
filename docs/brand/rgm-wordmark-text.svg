@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200" viewBox="0 0 340 200">
+  <title>Release Group Master — The Open Gate</title>
+  <rect id="background" width="340" height="200" fill="#182D2D" />
+  <g id="open-gate" transform="translate(134 0) scale(0.6)">
+    <g id="enclosure-and-exit" stroke="#78C9BC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path id="gate" d="M80 34 V24 Q80 17 73 17 H25 Q18 17 18 24 V96 Q18 103 25 103 H73 Q80 103 80 96 V86" />
+      <path id="exit-arrow" d="M65 60 H105 M90 45 L105 60 90 75" />
+    </g>
+    <g id="animal-group" fill="#78C9BC">
+      <circle cx="35" cy="43" r="7" />
+      <circle cx="35" cy="77" r="7" />
+      <circle cx="51" cy="60" r="7" />
+    </g>
+  </g>
+  <g id="typography" text-anchor="middle">
+    <text id="release-group" x="170" y="100" fill="#EDF0E4" font-size="29" font-weight="700" font-family="Montserrat" letter-spacing="2">RELEASE GROUP</text>
+    <text id="master" x="170" y="133" fill="#EDF0E4" font-size="27" font-weight="700" font-family="Montserrat" letter-spacing="7">MASTER</text>
+    <text id="functional-subtitle" x="170" y="162" fill="#78C9BC" font-size="10" font-weight="400" font-family="Inter" letter-spacing="2">ANIMAL RELEASE TOOLKIT</text>
+    <text id="ecosystem-descriptor" x="170" y="181" fill="#EDF0E4" font-size="9" font-weight="400" font-family="Inter" letter-spacing="1.4">A PLANET ZOO 2 "BEAST" MOD</text>
+  </g>
+</svg>
