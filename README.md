@@ -5,6 +5,7 @@
 <h3 align="center">Master the return to the wild.</h3>
 
 <p align="center">
+  <a href="docs/player-guide.md">Player guide</a> ·
   <a href="#how-it-packs-your-groups">How it packs</a> ·
   <a href="#install">Install</a> ·
   <a href="#if-something-looks-wrong">Something wrong?</a> ·
@@ -15,10 +16,18 @@
 
 A Planet Zoo 2 mod that puts release groups together for you and releases them in a few clicks.
 
+<p align="center">
+  <a href="docs/player-guide.md#group-planner"><img src="docs/images/group-planner.png" width="860" alt="The Group Planner: planned groups for all species, with three of them in the cart"></a>
+</p>
+
+<p align="center">
+  <a href="docs/player-guide.md#reserve-release"><img src="docs/images/reserve-release.png" width="860" alt="Reserve Release in the Great Rift Valley Reserve, with one Cape Buffalo group selected"></a>
+</p>
+
 It adds two pages:
 
 - **Group Planner**, on the Release Groups tab in Animal Trading & Storage. It works out which groups free the most animals from your storage, lowest genes first. Put the ones you want in the cart and press **Form**.
-- **Reserve Release**, on the left toolbar in a wildlife reserve. It lists your finished groups that this reserve takes. Pick some or all of them and press **Release**.
+- **Reserve Release**, on the left toolbar in a wildlife reserve. It lists your finished groups. Pick some or all of those this reserve takes and press **Release**.
 
 ## BEAST Ecosystem
 
