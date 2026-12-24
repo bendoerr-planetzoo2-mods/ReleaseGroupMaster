@@ -134,3 +134,19 @@ The members were the planned ones, and the game marked every group "Ready for Re
 | Quitting | Clean, and the zoo was saved |
 
 8.3. Only the tests cover a list that never comes, and leaving the screen while it is read.
+
+## 9. S9: animals sent to storage from the open zoo (2026-12-24)
+
+9.1. The Planner said "The game didn't show the animals' storage tags" in the player's game and planned nothing. Seen there, with 215 animals in storage:
+
+| Seen | Result |
+|---|---|
+| The Storage tab's list | 215 rows, each with its tag |
+| Each row's ID (207 rows caught) | 127 permanent IDs, 6 of exhibit animals, and 74 numbers of the open zoo (type 0) |
+| `EntityIDToAnimalGUID` for those numbers, on this screen | An empty text for all 62 asked |
+| `bForSale` of the 77 animals without a row by permanent ID | True for 63. No row in storage had a timer, so none was listed |
+| Those 77 matched by species, name, sex and four genes | 75 fit one row, none fits two. The rows of the other 2 weren't caught |
+
+9.2. **Two faults:** the 14 that weren't "for sale" were waited for in vain, which stopped the whole Planner. The other 63 were left out as listed, though they aren't. S8 missed both, because after a fresh start every row had a permanent ID.
+
+9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: each of the 187 animals whose row was caught matches one row, 112 by permanent ID and 75 by its marks, and none counts as listed. The 75 have no ID to hold the match against; no two of the rows look alike. In the game: not seen yet.

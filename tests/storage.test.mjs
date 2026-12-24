@@ -9,7 +9,7 @@ function open() {
     const source = createStorage({ engine: { on: (e, fn) => { on[e] = fn; }, trigger: (...a) => asked.push(a) }, translate: t => names[t] || t });
     return { source, asked, say: (e, t) => on[e](t) };
 }
-const animal = (id, o = {}) => ({ id, name: id, female: true, stage: 1, genes: { vitality: 1, longevity: 1, fertility: 1, immunity: 1 }, letters: 'AABB', listed: false, ...o });
+const animal = (id, o = {}) => ({ id, name: id, female: true, stage: 1, genes: { vitality: 1, longevity: 1, fertility: 1, immunity: 1 }, letters: 'AABB', listed: false, shown: true, ...o });
 const type = (id, o = {}) => ({ id, name: '[WildTerritory_SocialGroupType_Mixed]', males: 1, females: 1, any: 0, juveniles: 0, longevity: 0.15, fertility: 0, immunity: 0, diversity: 0, ...o });
 
 test('diversity: the places that differ, out of 60', () => {
@@ -47,10 +47,10 @@ test('one species: its animals, why one is left out, its types and its pairs', a
 test('what the game or the player holds back, and why', async () => {
     const p = open();
     const answer = p.source.read('Oryx');
-    p.say('RGM_Stored', { id: 'Oryx', types: [type(0)], animals: [animal('a', { warning: 'Injury', tag: 0 }), animal('b', { warning: 'Infertile', tag: 4 }), animal('c', { tag: 1 }), animal('d', { warning: 'SomethingNew' }), animal('e', { listed: true, warning: 'OldAge' })] });
+    p.say('RGM_Stored', { id: 'Oryx', types: [type(0)], animals: [animal('a', { warning: 'Injury', tag: 0 }), animal('b', { warning: 'Infertile', tag: 4 }), animal('c', { tag: 1 }), animal('d', { warning: 'SomethingNew' }), animal('e', { listed: true, warning: 'OldAge' }), animal('f', { shown: false, tag: 0 })] });
     const { animals } = await answer;
-    assert.deepEqual(animals.map(a => a.out), ['injured', 'tagged Keep', null, 'refused by the game', 'listed on the Market']);
-    assert.deepEqual(animals.map(a => a.away), [false, false, false, false, true], 'a listed one isn\'t in storage now');
+    assert.deepEqual(animals.map(a => a.out), ['injured', 'tagged Keep', null, 'refused by the game', 'listed on the Market', 'not shown in Storage']);
+    assert.deepEqual(animals.map(a => a.away), [false, false, false, false, true, true], 'these two aren\'t in storage now');
 });
 
 test('a species of shoals', async () => {

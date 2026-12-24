@@ -7,10 +7,11 @@
 -- or either with why = "..." instead. The last question of a kind is the one that counts.
 --
 -- animal  { id, name, female, stage, genes = { vitality, longevity, fertility, immunity }, letters, listed,
---         warning, tag }
+--         shown, warning, tag }
 --         stage is 0 for a juvenile. letters are its 48 genes in a fixed order: two animals' diversity
 --         is the number of places where theirs differ, out of 60. warning is why the game takes it into no
---         group, such as "Injury". tag is the player's storage tag
+--         group, such as "Injury". shown: it's in the Storage tab's list. That list tells whether it's on the
+--         Market (listed), and the player's storage tag (tag)
 -- type    { id, name, males, females, any, juveniles, longevity, fertility, immunity, diversity, health }:
 --         counts, and what each animal has to have from 0 to 1; for diversity the group's average
 --
@@ -23,6 +24,10 @@
 -- The tags are only in the Storage tab's list (the edit window has the field, always 0). So each opening
 -- of the Planner asks the game for that list, as the tab does, reads it and closes it again. The game
 -- shows it through the player's search and filters: they are set aside and put back.
+--
+-- A row gives its animal's permanent ID, but not for one sent to storage from the zoo that is open: then
+-- it's a number of that zoo, which can't be translated here. Such a row is known by its species, name, sex
+-- and genes. The game also calls most of those animals for sale (bForSale), so the row's timer counts.
 
 local global   = _G
 local api      = global.api
@@ -42,9 +47,13 @@ local SPECIES_A_FRAME = 20
 local ANIMALS_A_FRAME = 10
 local STEP_S          = 0.15   -- the game shows a species' types, or a type's limits, a moment after it's asked
 local FRAME_MOST_S    = 0.5    -- a longer frame counts as this much
-local BY_GUID         = 2      -- the game's number for "this ID is an animal's own" (CompareMatesUIUtils)
+local BY_GUID         = 2      -- the game's numbers for "this ID is an animal's own" (CompareMatesUIUtils)
+local EXHIBIT_GUID    = 4
 local ANSWER_S        = 5      -- for the empty group: the game answers in a frame or two
+local SETTLE_S        = 1      -- the Storage tab's list has come when no more rows do for this long
+local KEEP            = 4      -- the storage tag's number
 local TRAITS          = { "tLongevity", "tSize", "tFertility", "tImmunity" }
+local GENES           = { { "nLongevity", "longevity" }, { "nSize", "size" }, { "nFertility", "fertility" }, { "nImmunity", "immunity" } }
 
 local WILD    = { "GetAnimalsThatCanBeReleasedForSpecies", "SetPendingGroupSpeciesToCreate", "SetPendingGroupSocialGroupToCreate" }
 local ANIMALS = { "GetMarketAnimalCompareMatesData", "GetMarketAnimalGenes" }
@@ -92,15 +101,62 @@ local function closeList()
 	end
 end
 
--- Is there an animal that a group could take and whose tag isn't read yet?
-local function untagged(tIds)
-	local a = api.world.GetWorldAPIs().animals
+-- What tells an animal from others where the permanent ID is missing. fnGene(g): the value of one of GENES
+local function marksOf(sSpecies, sName, nSex, fnGene)
+	local t = { tostring(sSpecies), tostring(sName), string.format("%.0f", tonumber(nSex) or -1) }
+	for _, g in ipairs(GENES) do
+		t[#t + 1] = string.format("%.2f", tonumber(fnGene(g)) or -1)
+	end
+	return table.concat(t, " ")
+end
+
+-- The Storage tab's rows, read one value at a time: the whole list can crash the game. Returns how many,
+-- those with a permanent ID by it, and the others by their marks. A row is { tag, listed }
+local function readRows()
+	local n, tById, tByMarks = 0, {}, {}
+	while true do
+		local sRow = "animal_" .. n
+		local function value(sKey, ...)
+			return game().Value({ "hubAnimalsData", "animalStorageData", "list", sRow, ... }, sKey)
+		end
+		local nTag = tonumber(value("storageTag"))
+		if nTag == nil then
+			return n, tById, tByMarks
+		end
+		local r = { tag = nTag, listed = (tonumber(value("auctionTimerSeconds")) or 0) > 0 }
+		local sId, nType = api.planetHub.StorageGetIDAndAIDType(sRow)
+		if nType == BY_GUID or nType == EXHIBIT_GUID then
+			tById[sId] = r
+		else
+			local sMarks = marksOf(value("species"), value("name"), value("gender"), function(g) return value("value", "genetics", g[2]) end)
+			-- Two that nothing tells apart: neither is taken if one is a Keep or on the Market
+			local o = tByMarks[sMarks] or r
+			tByMarks[sMarks] = { tag = o.tag == KEEP and KEEP or r.tag, listed = o.listed or r.listed, nRows = (o.nRows or 0) + 1 }
+		end
+		n = n + 1
+	end
+end
+
+-- Finds each animal's row. Returns how many have none. tOf: the animals' species
+local function findRows(tIds, tOf, tById, tByMarks)
+	local a, tMarks, tClaims, nNone = api.world.GetWorldAPIs().animals, {}, {}, 0
 	for _, sId in ipairs(tIds) do
-		if T.tTags[sId] == nil and a:GetMarketAnimalCompareMatesData(sId, BY_GUID).bForSale ~= true then
-			return true
+		if tById[sId] == nil then
+			local d = a:GetMarketAnimalCompareMatesData(sId, BY_GUID)
+			local s = marksOf("[Animal_" .. tOf[sId] .. "]", "[STRING_LITERAL:Value=|" .. tostring(d.sName) .. "|]", d.nGender, function(g) return (d.tGenes or {})[g[1]] end)
+			tMarks[sId], tClaims[s] = s, (tClaims[s] or 0) + 1
 		end
 	end
-	return false
+	for _, sId in ipairs(tIds) do
+		local r, s = tById[sId], tMarks[sId]
+		-- More animals than rows: one has none, and it could be the Keep
+		if s ~= nil and tByMarks[s] ~= nil and tClaims[s] <= tByMarks[s].nRows then
+			r = tByMarks[s]
+		end
+		T.tRows[sId] = r or false
+		nNone = nNone + (r and 0 or 1)
+	end
+	return nNone
 end
 
 local function answer(tJob, t)
@@ -157,24 +213,39 @@ STAGES.start = function(tJob)
 		answer(tJob, { why = "The game has changed: " .. sMissing .. " is missing" })
 		return
 	end
-	T.tTags = T.tTags or {}
+	T.tRows = T.tRows or {}
+	tJob.tOf = {}
 	if tJob.sSpecies == nil then
 		-- The player can have changed the tags since the last time
-		T.tTags = {}
+		T.tRows = {}
 		tJob.i, tJob.tList, tJob.tIds = 0, {}, {}
 		stage(tJob, "species")
 		return
 	end
 	tJob.tIds, tJob.i, tJob.tAnimals = {}, 0, {}
+	local bNew = false
 	for sId in pairs(w.wildterritory:GetAnimalsThatCanBeReleasedForSpecies(tJob.sSpecies) or {}) do
 		tJob.tIds[#tJob.tIds + 1] = sId
+		tJob.tOf[sId] = tJob.sSpecies
+		bNew = bNew or T.tRows[sId] == nil
 	end
 	table.sort(tJob.tIds)
-	stage(tJob, untagged(tJob.tIds) and "tags" or "animals")
+	stage(tJob, bNew and "tags" or "animals")
 end
 
+-- The species with an animal in storage that isn't on the Market
 local function answerSpecies(tJob)
-	answer(tJob, { species = tJob.tList, used = count("groupsInStorage"), total = count("storageCapacity"), pause = tJob.nPause })
+	local tHas, tList = {}, {}
+	for _, sId in ipairs(tJob.tIds) do
+		local r = T.tRows[sId]
+		tHas[tJob.tOf[sId]] = tHas[tJob.tOf[sId]] or (r and not r.listed)
+	end
+	for _, s in ipairs(tJob.tList) do
+		if tHas[s.id] then
+			tList[#tList + 1] = s
+		end
+	end
+	answer(tJob, { species = tList, used = count("groupsInStorage"), total = count("storageCapacity"), pause = tJob.nPause })
 end
 
 STAGES.species = function(tJob)
@@ -187,21 +258,17 @@ STAGES.species = function(tJob)
 		tJob.i = tJob.i + 1
 		local s = tAll[tJob.i]
 		if s == nil then
-			if untagged(tJob.tIds) then
+			if #tJob.tIds > 0 then
 				stage(tJob, "tags")
 			else
 				answerSpecies(tJob)
 			end
 			return
 		end
-		-- The game counts the player's own listings on the Market too
-		local a, bHas = api.world.GetWorldAPIs().animals, false
+		tJob.tList[#tJob.tList + 1] = s
 		for sId in pairs(wild():GetAnimalsThatCanBeReleasedForSpecies(s.id) or {}) do
 			tJob.tIds[#tJob.tIds + 1] = sId
-			bHas = bHas or a:GetMarketAnimalCompareMatesData(sId, BY_GUID).bForSale ~= true
-		end
-		if bHas then
-			tJob.tList[#tJob.tList + 1] = s
+			tJob.tOf[sId] = s.id
 		end
 	end
 end
@@ -223,24 +290,16 @@ STAGES.tags = function(tJob)
 	stage(tJob, "rows")
 end
 
--- The rows come some frames later; the game's own page waits for loadingItems too. Read one value at a
--- time: the whole list can crash the game
+-- The rows come some frames later; the game's own page waits for loadingItems too
 STAGES.rows = function(tJob, _, bLate)
-	if game().Value({ "hubAnimalsData", "network" }, "loadingItems") ~= true then
-		local i = 0
-		while true do
-			local sRow = "animal_" .. i
-			local nTag = tonumber(game().Value({ "hubAnimalsData", "animalStorageData", "list", sRow }, "storageTag"))
-			if nTag == nil then
-				break
-			end
-			local sId = api.planetHub.StorageGetIDAndAIDType(sRow)
-			if sId ~= nil then
-				T.tTags[sId] = nTag
-			end
-			i = i + 1
+	if game().Value({ "hubAnimalsData", "network" }, "loadingItems") ~= true and (bLate or T.nTime >= (tJob.nLook or 0)) then
+		tJob.nLook = T.nTime + STEP_S
+		local n, tById, tByMarks = readRows()
+		if n ~= tJob.nRows then
+			tJob.nRows, tJob.nSame = n, T.nTime
 		end
-		if not untagged(tJob.tIds) then
+		-- An animal can be offered for release and not be in storage, as one whose group was just formed
+		if n > 0 and (findRows(tJob.tIds, tJob.tOf, tById, tByMarks) == 0 or bLate or T.nTime - tJob.nSame >= SETTLE_S) then
 			closeList()
 			if tJob.sSpecies == nil then
 				answerSpecies(tJob)
@@ -267,14 +326,14 @@ STAGES.animals = function(tJob)
 			return
 		end
 		local d, g = a:GetMarketAnimalCompareMatesData(sId, BY_GUID), a:GetMarketAnimalGenes(sId, BY_GUID)
-		local tGenes, tLetters = d.tGenes or {}, {}
+		local tGenes, tLetters, r = d.tGenes or {}, {}, T.tRows[sId]
 		for _, sTrait in ipairs(TRAITS) do
 			tLetters[#tLetters + 1] = table.concat(g ~= nil and g[sTrait] or {})
 		end
 		tJob.tAnimals[#tJob.tAnimals + 1] = {
-			id = sId, name = d.sName, female = d.nGender == 1, stage = d.nMaturity, listed = d.bForSale == true,
+			id = sId, name = d.sName, female = d.nGender == 1, stage = d.nMaturity, listed = r and r.listed or false, shown = r and true or false,
 			genes = { vitality = tGenes.nSize, longevity = tGenes.nLongevity, fertility = tGenes.nFertility, immunity = tGenes.nImmunity },
-			letters = table.concat(tLetters), tag = T.tTags[sId] or 0,
+			letters = table.concat(tLetters), tag = r and r.tag or 0,
 		}
 	end
 end
@@ -357,7 +416,7 @@ STAGES.groups = function(tJob)
 	end
 	local tHave, tOf = { males = 0, females = 0 }, {}
 	for _, a in ipairs(tJob.tAnimals) do
-		if not a.listed then
+		if a.shown and not a.listed then
 			local s = a.female and "females" or "males"
 			tHave[s] = tHave[s] + 1
 		end
