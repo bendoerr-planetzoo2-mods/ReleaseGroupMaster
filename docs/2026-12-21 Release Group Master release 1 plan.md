@@ -184,7 +184,7 @@ It uses about eight of the owner's 30 finished groups.
 | 9.2 | P1, P2 | Pair matching is in P1 | The bound counts the most breeding pairs with it |
 | 9.3 | P4, P5 | The Planner's page and the Form engine come before S4 and P3. The storage reader is a plug: `planner.js` says what it has to give | They rest on calls S1 and S2 proved. What is left for after S4 is the reader, the header button and the page's registration |
 | 9.4 | P5 | Form waits for the game's own messages, not for changes on the screen | 6.2 i. To be seen in the hub in S4 |
-| 9.5 | P4 | With fewer slots than groups, all species share the slots, and one species shows its own best plan. An animal that is in the cart by one plan can't go in by the other | With 10 slots shared, small groups would vanish from their own species' page |
+| 9.5 | P4 | With fewer slots than groups, all species share the slots, and one species shows its own best plan for the free slots. An animal that is in the cart by one plan can't go in by the other | With 10 slots shared, small groups would vanish from their own species' page |
 | 9.6 | P1, P2 | The gene limits hold for each animal, not for the group's average. The model, the bound, the exact plan and the search follow | S4: the edit window greys out every animal under a limit (spec 3.5) |
 | 9.7 | P3 | No pairs are measured: the page works diversity out from the gene letters. The empty group is made for the game's refusals and the storage tag instead | S4: 6.3 e and g |
 | 9.8 | S5 | Animals tagged Keep, pregnant or sick weren't seen left out, and the plan wasn't held against the finalize window number by number | The player has set no tags, and no line read named a sick or pregnant animal. RGM confirms the finalize window at once |
