@@ -31,6 +31,7 @@ local function animal(sName, nGender, nMaturity, o)
 	for k, v in pairs(o or {}) do t[k] = v end
 	return t
 end
+local function genesOf(a) return a.genes or { 0.1, 0.2, 0.3, 0.4 } end
 local function percent(n) return { value = "[PERCENTAGE:Value=(" .. n .. ")]" } end
 local function game(tOptions)
 	G = { nClock = 50, tLog = {}, tHub = {}, tFilters = { sFilterText = "", nAgeMin = 0 }, nCategory = 2, nDelay = 0.1, nMade = 174, tPending = {}, tReceivers = {}, tWarnings = {}, tTags = {}, tCreate = {}, tStore = { groupsInStorage = 22, storageCapacity = 100 },
@@ -117,7 +118,8 @@ local animals = {
 		for _, t in pairs(G.tSpecies) do
 			local a = t[sId]
 			if a then
-				return { sName = a.sName, nGender = a.nGender, nMaturity = a.nMaturity, bForSale = a.bForSale, tGenes = { nLongevity = 0.1, nSize = 0.2, nFertility = 0.3, nImmunity = 0.4 } }
+				local g = genesOf(a)
+				return { sName = a.sName, nGender = a.nGender, nMaturity = a.nMaturity, bForSale = a.bForSale or a.bZoo == true and not a.bQuiet, tGenes = { nLongevity = g[1], nSize = g[2], nFertility = g[3], nImmunity = g[4] } }
 			end
 		end
 	end,
@@ -130,6 +132,18 @@ local function copy(t)
 	local c = {}
 	for k, v in pairs(t) do c[k] = v end
 	return c
+end
+-- bZoo: sent to storage from the zoo that is open. The game then gives the row a number of that zoo instead
+-- of the permanent ID, and calls most of these animals for sale. A listed one has a timer in its row
+local function row(sId)
+	for sSpecies, t in pairs(G.tSpecies) do
+		local a = t[sId]
+		if a then
+			local g = genesOf(a)
+			return { sId = sId, bZoo = a.bZoo, storageTag = G.tTags[sId] or 0, auctionTimerSeconds = a.bForSale and 3600 or 0, species = "[Animal_" .. sSpecies .. "]",
+				name = "[STRING_LITERAL:Value=|" .. a.sName .. "|]", gender = a.nGender + 0.0, longevity = g[1] + 6e-8, size = g[2], fertility = g[3], immunity = g[4] }
+		end
+	end
 end
 local franchise = { StorageCategory_General = 0, StorageCategory_None = 2 }
 local planetHub = {
@@ -157,14 +171,14 @@ local planetHub = {
 			table.sort(tIds)
 			G.tRows = {}
 			for i, sId in ipairs(tIds) do
-				if i <= (G.nFirst or #tIds) then G.tRows["animal_" .. (i - 1)] = { sId = sId, storageTag = G.tTags[sId] or 0 } end
+				if i <= (G.nFirst or #tIds) then G.tRows["animal_" .. (i - 1)] = row(sId) end
 			end
 			G.bLoading = G.bEarly == true
 			for _, r in pairs(G.bEarly and G.tRows or {}) do r.storageTag = 0 end
 			if G.nFirst or G.bEarly then
 				later(function()
 					for i, sId in ipairs(tIds) do
-						if G.tRows then G.tRows["animal_" .. (i - 1)] = { sId = sId, storageTag = G.tTags[sId] or 0 } end
+						if G.tRows then G.tRows["animal_" .. (i - 1)] = row(sId) end
 					end
 					G.bLoading = false
 				end)
@@ -173,7 +187,10 @@ local planetHub = {
 	end,
 	StorageGetIDAndAIDType = function(sRow)
 		local r = G.tRows and G.tRows[sRow]
-		if r then return r.sId, 2 end
+		G.nRead = (G.nRead or 0) + 1
+		if r and r.bZoo then return 94294, 0 end
+		-- 4: an exhibit animal's permanent ID
+		if r then return r.sId, r.species == "[Animal_Fish]" and 4 or 2 end
 	end,
 }
 api = {
@@ -186,6 +203,9 @@ api = {
 			local sWho = string.match(c, "editGroupData/animals/unselected/(.+)$")
 			if sWho then return G.tWindow and G.tWindow[sWho] and G.tWindow[sWho][sKey] end
 			if c == "hubAnimalsData/network" then return G.bLoading end
+			local sGene
+			sWho, sGene = string.match(c, "^hubAnimalsData/animalStorageData/list/([%w_]+)/genetics/(%w+)$")
+			if sWho then return sKey == "value" and G.tRows and G.tRows[sWho] and G.tRows[sWho][sGene] or nil end
 			sWho = string.match(c, "^hubAnimalsData/animalStorageData/list/(.+)$")
 			if sWho then return G.tRows and G.tRows[sWho] and G.tRows[sWho][sKey] end
 			return G.tStore[sKey]
@@ -350,6 +370,8 @@ is(log(), "make Oryx 3, select G#177, edit G#177, delete G#177", "only females: 
 G.tSpecies.Oryx = herd(1, 1)
 G.tSpecies.Oryx.m1.bForSale, G.tSpecies.Oryx.f1.bForSale = true, true
 G.tLog = {}
+tOn.RGM_Species(1)
+run(1)
 tOn.RGM_Stock("Oryx")
 run(1)
 is(log(), "", "all of them on the Market: no empty group")
@@ -400,24 +422,73 @@ tOn.RGM_Stock("Fish")
 run(1)
 is(tagsOf(tSent[2][2].animals), "fish1 4", "but once it's loaded")
 
--- An animal without a row
-open({ sNoRow = "a3" })
+-- Animals sent to storage from the open zoo: their rows have no permanent ID. They are known by species,
+-- name, sex and genes, and they aren't on the Market, whatever the game says
+local function zoo(sName, nGender, genes, bListed) return animal(sName, nGender, 1, { bZoo = true, genes = genes, bForSale = bListed == true }) end
+local function outsOf(t2)
+	local s = {}
+	for _, x in ipairs(t2) do s[#s + 1] = x.id .. " " .. x.tag .. (x.listed and " listed" or "") .. (x.shown and "" or " not shown") end
+	return table.concat(s, ", ")
+end
+open({ tTags = { z1 = 4, z3 = 4, z5 = 4, fish1 = 4 } })
+G.tSpecies.Oryx = { a1 = animal("Bo", 1, 1), z1 = zoo("Bo", 1), z2 = zoo("Bo", 0), z3 = zoo("Dalili", 1, { 0.5, 0.75, 1, 1 / 3 }), z4 = zoo("Dalili", 1, { 0.5, 0.75, 1, 5 / 12 }),
+	z5 = zoo("Ade", 0, { 1, 1, 1, 1 }), z6 = zoo("Ade", 0, { 1, 1, 1, 1 }), z7 = zoo("Sold", 0, nil, true), z8 = zoo("Twin", 0, nil, true), z9 = zoo("Twin", 0) }
+G.tSpecies.Oryx.z1.bQuiet = true
+G.tSpecies.Zebra = { y1 = zoo("Bo", 1) }
+G.tTypes.Zebra = G.tTypes.Oryx
 tOn.RGM_Species(1)
-run(1)
-check(#tSent == 1 and why() == nil, "an animal on the Market needs no tag")
-G.tSpecies.Oryx.a3.bForSale, G.sNoRow = false, nil
-G.tTags.a3 = 4
+run(0.5)
+is(why(), nil, "the open zoo's animals don't stop the Planner")
+is(tSent[1] and #tSent[1][2].species, 3, "a species with only such animals is listed too")
 tOn.RGM_Stock("Oryx")
-run(1)
-is(tagsOf(tSent[2][2].animals), "a1 0, a2 0, a3 4", "back from the Market since: its tag is read then")
+run(3)
+is(outsOf(tSent[2] and tSent[2][2].animals or {}), "a1 0, z1 4, z2 0, z3 4, z4 0, z5 4, z6 4, z7 0 listed, z8 0 listed, z9 0 listed",
+	"each has its own tag; two that nothing tells apart are both kept if one is, and both listed if one is; the timer tells what is listed")
+tOn.RGM_Stock("Zebra")
+run(3)
+is(outsOf(tSent[3][2].animals), "y1 0", "the same name, sex and genes in another species is another animal")
+tOn.RGM_Stock("Fish")
+run(3)
+is(outsOf(tSent[4][2].animals), "fish1 4", "an exhibit animal")
+is(#G.tHub, 6, "the list was asked for once")
+G.bNoRows = true
+tOn.RGM_Species(1)
+run(6)
+tOn.RGM_Stock("Oryx")
+run(6)
+is(why(), "The game didn't show the animals' storage tags", "opened again without a list: the old tags don't count")
+
+-- An animal the game offers for release that Storage doesn't show, as one whose group was just formed
 open({ sNoRow = "a2", tFilters = { sFilterText = "Bo", nAgeMin = 1 } })
 tOn.RGM_Species(1)
-run(4)
-check(#tSent == 0, "a missing tag is waited for")
-run(2)
-is(why(), "The game didn't show the animals' storage tags", "then nothing is planned: the animal could be a Keep")
-is(filters(), "Bo 1", "the filters are back after a failure too")
+run(0.6)
+check(#tSent == 0, "it is waited for a moment")
+run(1)
+check(#tSent == 1 and why() == nil and #tSent[1][2].species == 2, "then the others are planned")
+is(filters(), "Bo 1", "the filters are back")
+check(G.nRead < 60, "the rows aren't read every frame: " .. G.nRead)
+local nHub = #G.tHub
+tOn.RGM_Stock("Oryx")
+run(1)
+is(outsOf(tSent[2][2].animals), "a1 0, a2 0 not shown, a3 0 listed", "and it is told as not shown: it could be a Keep")
+is(#G.tHub, nHub, "without another look at the list")
 tidy("a missing row")
+G.sNoRow = nil
+G.tSpecies.Oryx.new = animal("New", 1, 1)
+tOn.RGM_Stock("Oryx")
+run(1)
+is(outsOf(tSent[3][2].animals), "a1 0, a2 0, a3 0 listed, new 0", "an animal that is new since: the list is read again")
+open({ sNoRow = "fish1" })
+tOn.RGM_Species(1)
+run(2)
+is(#tSent[1][2].species, 1, "a species whose animals Storage doesn't show at all isn't listed")
+open({ sNoRow = "f1" })
+G.tSpecies.Oryx = { m1 = animal("M1", 0, 1), f1 = animal("F1", 1, 1) }
+G.tTypes.Oryx = { ["3"] = { groupType = 3, animalGroupName = "[F]", genders = { ["0"] = { gender = 1, value = 1 } }, genetics = {} },
+	["4"] = { groupType = 4, animalGroupName = "[M]", genders = { ["0"] = { gender = 0, value = 1 } }, genetics = {} } }
+tOn.RGM_Stock("Oryx")
+run(5)
+is(log(), "species Oryx, type 3, type 4, make Oryx 4, select G#175, edit G#175, delete G#175", "no empty group for an animal that isn't in storage")
 open({ bNoRows = true })
 tOn.RGM_Species(1)
 run(6)

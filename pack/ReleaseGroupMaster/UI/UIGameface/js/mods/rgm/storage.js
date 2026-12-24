@@ -59,9 +59,9 @@ export function createStorage(env) {
             const t = await ask(`stock ${id}`, 'RGM_Stock', id);
             const shoals = !listOf(t.types).some(plannable);
             // Why an animal can't be planned, or null
-            const outOf = a => (a.listed ? 'listed on the Market' : locked.has(id) ? 'of a species not researched yet' : shoals ? 'in shoals, which aren\'t planned yet'
+            const outOf = a => (!a.shown ? 'not shown in Storage' : a.listed ? 'listed on the Market' : locked.has(id) ? 'of a species not researched yet' : shoals ? 'in shoals, which aren\'t planned yet'
                 : a.tag === KEEP ? 'tagged Keep' : a.warning ? WARNINGS[a.warning] || 'refused by the game' : null);
-            const animals = listOf(t.animals).map(a => ({ id: a.id, name: a.name, female: a.female, stage: a.stage, genes: a.genes, exhibit: false, away: a.listed === true, out: outOf(a) }));
+            const animals = listOf(t.animals).map(a => ({ id: a.id, name: a.name, female: a.female, stage: a.stage, genes: a.genes, exhibit: false, away: a.listed === true || !a.shown, out: outOf(a) }));
             const letters = listOf(t.animals).map(a => a.letters);
             const types = listOf(t.types).filter(plannable).map(k => ({ ...k, name: nameOf(k.name, String(k.name || '').replace('WildTerritory_SocialGroupType_', ''), env.translate) }));
             return { animals, types, pairs: (a, b) => diversityOf(letters[a], letters[b]) };
