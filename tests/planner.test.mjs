@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, herd, random, type } from './helpers/herds.mjs';
 const { FULL, TAKEN, createPlanner } = await import('../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/planner.js');
+const { createProblem } = await import('../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/model.js');
+const { PRICES } = await import('../pack/ReleaseGroupMaster/UI/UIGameface/js/mods/rgm/slots.js');
 
 const named = (t, name) => ({ ...t, name });
 const pair = [named(type('pair', 1, 1), 'Pair')];
@@ -24,6 +26,10 @@ function setUp(data, { slots = { used: 0, total: 100 }, make = async () => ({ ok
     };
     const env = { now: () => (t += 0.01), setTimeout: (fn, ms) => { waits.push(ms); setImmediate(fn); }, pause: () => 1.5, changed: w => log.push(w) };
     return { p: createPlanner(source, env), log, waits, reads: () => log.filter(x => data[x]) };
+}
+async function until(yes) {
+    for (let i = 0; i < 1000 && !yes(); i++) await new Promise(setImmediate);
+    assert.ok(yes());
 }
 const ids = groups => groups.map(g => g.animals.map(a => a.id).join('+'));
 
@@ -82,6 +88,73 @@ test('the cart: in and out, never more than the free slots', async () => {
     assert.equal(p.cart().length, 0);
 });
 
+const sum = groups => groups.reduce((n, g) => n + g.animals.length, 0);
+const alone = [named(type('one', 1, 0), 'One'), named(type('girl', 0, 1), 'Girl')];
+
+test('one species with fewer slots than groups: its own list is planned for the slots too', async () => {
+    const free = async (n, types, slots) => {
+        const { p, waits } = setUp({ Bear: { animals: animals('b', n), types } }, { slots: { used: 100 - slots, total: 100 } });
+        await p.open();
+        assert.deepEqual(ids(p.proposed('Bear')).sort(), ids(p.proposed()).sort(), 'the same as on All species');
+        assert.ok(p.proposed('Bear').length <= slots);
+        return { sent: sum(p.proposed('Bear')), slices: waits.length, s: p.species()[0] };
+    };
+    const pairs = [...alone, ...pair], four = [...alone, named(type('four', 2, 2), 'Four')];
+    const two = await free(6, pairs, 2);
+    assert.equal(two.sent, 4, 'two pairs, not two alone');
+    assert.equal(two.slices, 1 + PRICES.length, 'planned once at each price, for both lists');
+    assert.equal((await free(4, four, 1)).sent, 4, 'the four together, not one alone');
+    assert.equal((await free(16, pairs, 5)).sent, 10);
+    const { sent, s } = await free(7, pairs, 3);
+    assert.deepEqual([sent, s.spare, s.cut], [6, 0, true], 'what is left has no slot; it isn\'t called unfit');
+    // Every group has a slot, or there is none at all: nothing more to plan
+    for (const slots of [100, 6, 0]) assert.equal((await free(6, alone, slots)).slices, 1);
+});
+
+test('closed while one species is planned for the slots, and opened again: planned anew', async () => {
+    const { p, waits } = setUp({ Bear: { animals: animals('b', 6), types: [...alone, ...pair] } }, { slots: { used: 98, total: 100 } });
+    p.open();
+    await until(() => waits.length >= 5);
+    p.close();
+    for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+    assert.equal(waits.length, 5, 'the old work stops');
+    await p.open();
+    assert.deepEqual(ids(p.proposed('Bear')), ['b0+b1', 'b2+b3']);
+});
+
+// The most animals that at most `slots` groups can release, by trying them all
+function most(p, slots) {
+    const sets = [];
+    for (let set = 1; set < 2 ** p.n; set++) {
+        const who = p.animals.map((_, i) => i).filter(i => set & (1 << i)), females = who.filter(i => p.animals[i].female).length;
+        if (p.types.some(t => t.females === females && t.males === who.length - females && p.short(t, who) === 0)) sets.push([set, who.length]);
+    }
+    let best = new Int8Array(2 ** p.n);
+    for (let k = 0; k < slots; k++) {
+        const next = Int8Array.from(best);
+        for (const [set, size] of sets) for (let all = set; all < next.length; all = (all + 1) | set) next[all] = Math.max(next[all], best[all ^ set] + size);
+        best = next;
+    }
+    return best[best.length - 1];
+}
+test('one species with few slots: as many animals as any groups could release', async () => {
+    let short = 0, cut = 0;
+    for (const [i, [name, types]] of Object.entries(SPECIES).entries()) {
+        for (const slots of [1, 2, 3]) {
+            const h = herd(11, random(70 + i), { quality: 0.65 });
+            const list = h.animals.map((a, k) => ({ ...a, id: `${k}`, name: `A${k}`, out: null }));
+            const { p } = setUp({ [name]: { animals: list, types: types.map(t => named(t, t.id)), pairs: h.pairs } }, { slots: { used: 100 - slots, total: 100 } });
+            await p.open();
+            const best = most(createProblem({ animals: list, types, pairs: h.pairs }), slots), got = sum(p.proposed(name));
+            assert.ok(got <= best, `${name}, ${slots} slots: ${got} of ${best}`);
+            short += best - got;
+            cut += p.species()[0].cut ? 1 : 0;
+        }
+    }
+    assert.ok(cut >= 10, `${cut} of 30 had too few slots`);
+    assert.equal(short, 0);
+});
+
 test('fewer slots than groups: all species share them so the most animals go; one species has its own plan', async () => {
     const one = [named(type('one', 1, 0), 'One'), named(type('girl', 0, 1), 'Girl')], four = [named(type('four', 2, 2), 'Four')];
     const { p } = setUp({ Bear: { animals: animals('b', 6), types: one }, Lion: { animals: animals('l', 8), types: four } }, { slots: { used: 0, total: 3 } });
@@ -92,6 +165,21 @@ test('fewer slots than groups: all species share them so the most animals go; on
     const bears = p.proposed('Bear');
     p.toggle(bears[0]);
     assert.equal(p.blocked(bears[1]), FULL);
+});
+
+test('formed while other species are planned: its animals aren\'t offered again when the slots are shared', async () => {
+    // Once while Lion is read, once while Lion is planned for the shared slots
+    for (const now of [bear => bear.status === 'ready', bear => bear.priced]) {
+        const { p } = setUp({ Bear: { animals: animals('b', 8) }, Lion: { animals: animals('l', 8) } }, { slots: { used: 95, total: 100 } });
+        const open = p.open();
+        await until(() => p.species().length && now(p.species()[0]));
+        assert.ok(!p.species()[0].shared, 'not shared yet');
+        p.toggle(p.proposed('Bear')[0]);
+        await Promise.all([p.make(), open]);
+        assert.deepEqual(p.results().map(r => r.group.animals.map(a => a.id).join('+')), ['b0+b1']);
+        assert.ok(p.species().every(s => s.shared), 'the slots were shared');
+        assert.deepEqual([p.free(), p.proposed().length, ids(p.proposed()).includes('b0+b1')], [4, 4, false]);
+    }
 });
 
 test('an animal can\'t be in the cart twice, by way of two plans', async () => {

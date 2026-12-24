@@ -7,7 +7,7 @@
 
 export const PRICES = [0.5, 1.01, 1.5, 2.01, 2.5, 3.01, 3.5, 4.01, 4.5, 5.01, 6.01, 8.01];
 
-// plans: a species' plans, { groups, worth } each. weigh(group): its worth with no price on slots.
+// plans: a species' plans, { groups } each. weigh(group): its worth with no price on slots.
 // Returns [{ groups, worth }] by number of groups: the best plan known with at most that many. Leaving
 // the least worthy groups out of a plan makes a plan too
 export function fewer(plans, weigh) {

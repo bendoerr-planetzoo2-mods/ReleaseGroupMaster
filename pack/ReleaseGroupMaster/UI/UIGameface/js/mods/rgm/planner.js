@@ -45,11 +45,28 @@ export function createPlanner(source, env) {
     // The biggest groups first
     const groupsOf = (s, groups) => groups.map(g => groupOf(s, g)).sort((a, b) => b.animals.length - a.animals.length || a.score - b.score || (a.key < b.key ? -1 : 1));
 
+    // Never comes back once open() or close() has been called: what waits for it ends there
     const plan = (s, price, ms) => new Promise(resolve => {
         const mine = turn;
         const problem = price ? createProblem({ animals: s.problem.animals, types: s.problem.types, pairs: s.problem.pairs, price }) : s.problem;
         planInSlices(problem, randomOf(s.id), env, p => { if (mine === turn) resolve(p); }, ms ? { ms } : {});
     });
+
+    // The plans to choose from when slots are short: with a price on each slot, fewer and bigger groups.
+    // Made once, for the species' own list and for All species
+    async function priced(s) {
+        if (!s.priced) {
+            const all = [s.best];
+            for (const price of PRICES) all.push(await plan(s, price, PRICED_MS));
+            s.priced = all;
+        }
+        return s.priced;
+    }
+    // The best of them for each number of groups. Animals in groups made since are gone
+    function byCount(s, plans) {
+        const here = g => !g.members.some(i => left.has(s.problem.animals[i].id));
+        return fewer(plans.map(p => ({ groups: p.groups.filter(here) })), g => s.problem.worth(g.members));
+    }
 
     async function planSpecies(s) {
         const mine = turn;
@@ -78,7 +95,7 @@ export function createPlanner(source, env) {
         s.status = 'planning';
         env.changed('plan');
         s.best = await plan(s, 0);
-        const own = fewer([s.best], g => s.problem.worth(g.members));
+        const own = byCount(s, free() && s.best.groups.length > free() ? await priced(s) : [s.best]);
         s.own = groupsOf(s, own[Math.min(free(), own.length - 1)].groups);
         s.cut = s.own.length < s.best.groups.length;       // by too few free slots
         s.spare = animals.length - s.best.groups.reduce((n, g) => n + g.members.length, 0);
@@ -88,17 +105,11 @@ export function createPlanner(source, env) {
 
     // More groups than slots: find the ones that release the most animals
     async function shareSlots() {
-        const mine = turn;
         const planned = list.filter(s => s.status === 'ready' && s.best.groups.length);
-        if (planned.reduce((n, s) => n + s.best.groups.length, 0) <= free()) return;
-        const plans = [];
-        for (const s of planned) {
-            const all = [s.best];
-            for (const price of PRICES) all.push(await plan(s, price, PRICED_MS));
-            if (mine !== turn) return;
-            plans.push(fewer(all, g => s.problem.worth(g.members)));
-        }
-        share(plans, free()).forEach((groups, i) => { planned[i].shared = groupsOf(planned[i], groups); });
+        if (!free() || planned.reduce((n, s) => n + s.best.groups.length, 0) <= free()) return;
+        for (const s of planned) await priced(s);
+        // Groups can have been made meanwhile
+        share(planned.map(s => byCount(s, s.priced)), free()).forEach((groups, i) => { planned[i].shared = groupsOf(planned[i], groups); });
         env.changed('plan');
     }
 

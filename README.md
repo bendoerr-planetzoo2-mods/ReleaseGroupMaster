@@ -51,7 +51,7 @@ How it finds the plan depends on the herd:
 | Any number, if the species only goes alone or as a male and a female | Works out the best matches | Always |
 | Bigger herds of other species | Works out the best result any plan could reach. Then it builds a plan and keeps regrouping a few animals at a time to get closer to it | Usually. A plan that reaches that result can't be beaten, so the mod stops there. Otherwise you get the best plan it finds in 0.3 seconds of computing |
 
-**Not enough free slots?** Every release group takes a slot. If the plans for all your species have more groups than you have free slots, **All species** plans again for the slots you have, and bigger groups win. A single species' page keeps the biggest groups of its own plan. With two free slots, the wildebeest above go in two groups of four, mixed or all female.
+**Not enough free slots?** Every release group takes a slot. If a plan has more groups than you have free slots, the mod plans again for the slots you have, and bigger groups win. **All species** shares the slots among your species, and a single species' page plans as if it had them all. With two free slots, the wildebeest above go in two groups of four, mixed or all female.
 
 It's the same kind of puzzle as arranging kidney swaps between donors and patients, and the mod uses methods from that field. The [spec](docs/2026-12-21%20Release%20Group%20Master%20spec.md#3b-the-plan-the-optimizer) has the math, the tests and the sources.
 
