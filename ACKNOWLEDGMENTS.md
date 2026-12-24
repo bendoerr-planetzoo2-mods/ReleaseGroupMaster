@@ -2,7 +2,7 @@
 
 | Who | What | How Release Group Master uses it |
 |---|---|---|
-| Ben Doerr | [BEAST](https://github.com/bendoerr/BEAST) | Loads the mod onto the game's pages and builds its pack (`tools/build_pack.py`). The global-name check is a copy of BEAST's |
+| Ben Doerr | [BEAST](https://github.com/bendoerr-planetzoo2-mods/BEAST) | Loads the mod onto the game's pages and builds its pack (`tools/build_pack.py`). The global-name check is a copy of BEAST's |
 | Ben Doerr | Trade Center Master | The look and the gene score |
 | Ben Doerr | Zoo Breeding Master | How to work safely in a running park |
 | OpenNaja and contributors | [cobra-tools](https://github.com/OpenNaja/cobra-tools) | Reading and building the game's archives (OVL files) |

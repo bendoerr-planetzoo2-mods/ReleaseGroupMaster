@@ -1,6 +1,6 @@
 # Release Group Master brand
 
-For the readme, documentation, a website and anything else outside the game. The mod's pages inside the game follow [BEAST's DESIGN.md](https://github.com/bendoerr/BEAST/blob/main/DESIGN.md) instead, which matches Planet Zoo 2's own look.
+For the readme, documentation, a website and anything else outside the game. The mod's pages inside the game follow [BEAST's DESIGN.md](https://github.com/bendoerr-planetzoo2-mods/BEAST/blob/main/DESIGN.md) instead, which matches Planet Zoo 2's own look.
 
 The logo is called the Open Gate: three animals in an open enclosure, with an arrow leading out.
 

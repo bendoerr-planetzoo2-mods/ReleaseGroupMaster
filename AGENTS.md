@@ -6,7 +6,7 @@ Read this first. Updated: 2026-12-21.
 
 1.1. Release Group Master (RGM) is a Planet Zoo 2 mod, loaded through BEAST. It plans and makes release groups from the animals in storage, and releases the finished ones into a wildlife reserve. Spec: `docs/2026-12-21 Release Group Master spec.md`. Build plan: `docs/2026-12-21 Release Group Master release 1 plan.md`. Work the plan's steps in order; each step is one PR.
 
-1.2. Sister repos: `bendoerr/BEAST` (the loader), `bendoerr/TradeCenterMaster` (the look, the gene score), `bendoerr/ZooBreedingMaster` (park pages, work in a running park). Read them and copy from them; never change them from here.
+1.2. Sister repos: `bendoerr-planetzoo2-mods/BEAST` (the loader), `bendoerr-planetzoo2-mods/TradeCenterMaster` (the look, the gene score), `bendoerr-planetzoo2-mods/ZooBreedingMaster` (park pages, work in a running park). Read them and copy from them; never change them from here.
 
 1.3. If the code or the game contradicts a step, stop, record the deviation and its reason in the plan's section 9, then continue.
 

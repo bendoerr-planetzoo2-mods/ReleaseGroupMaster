@@ -31,7 +31,7 @@ jobs:
       # Release Group Master uses something newer.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: bendoerr/BEAST
+          repository: bendoerr-planetzoo2-mods/BEAST
           ref: 31d0347f1beff02c6f970f3e0802ac0eef033404
           path: beast
           persist-credentials: false
