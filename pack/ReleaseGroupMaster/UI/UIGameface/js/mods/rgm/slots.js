@@ -6,10 +6,11 @@
 // slots there are is found exactly (a knapsack).
 
 export const PRICES = [0.5, 1.01, 1.5, 2.01, 2.5, 3.01, 3.5, 4.01, 4.5, 5.01, 6.01, 8.01];
+const ROUNDING = 1e-6;       // the same animals in other groups can add up a hair differently
 
 // plans: a species' plans, { groups } each. weigh(group): its worth with no price on slots.
-// Returns [{ groups, worth }] by number of groups: the best plan known with at most that many. Leaving
-// the least worthy groups out of a plan makes a plan too
+// Returns [{ groups, worth }] by number of groups: the best plan known with at most that many, the first
+// one if some are as good. Leaving the least worthy groups out of a plan makes a plan too
 export function fewer(plans, weigh) {
     const out = [{ groups: [], worth: 0 }];
     for (const plan of plans) {
@@ -17,7 +18,7 @@ export function fewer(plans, weigh) {
         let worth = 0;
         groups.forEach(({ w }, i) => {
             worth += w;
-            if (!out[i + 1] || worth > out[i + 1].worth) out[i + 1] = { groups: groups.slice(0, i + 1).map(x => x.g), worth };
+            if (!out[i + 1] || worth > out[i + 1].worth + ROUNDING) out[i + 1] = { groups: groups.slice(0, i + 1).map(x => x.g), worth };
         });
     }
     for (let i = 1; i < out.length; i++) if (out[i].worth < out[i - 1].worth) out[i] = out[i - 1];

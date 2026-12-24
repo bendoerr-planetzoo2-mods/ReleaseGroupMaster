@@ -190,6 +190,7 @@ It uses about eight of the owner's 30 finished groups.
 | 9.8 | S5 | Animals tagged Keep, pregnant or sick weren't seen left out, and the plan wasn't held against the finalize window number by number | The player has set no tags, and no line read named a sick or pregnant animal. RGM confirms the finalize window at once |
 | 9.9 | P5 | Form uses the calls below the tab's functions, with its own group's ID, and knows a finished group by `PendingGroupCommitted` | The tab's functions work on the selected group, which the player can change (spec 5.1b) |
 | 9.10 | P3 | The storage tag comes from the Storage tab's list, not from the empty group | S8: the edit window never has it, so animals tagged Keep were planned (spec 3.4c) |
+| 9.11 | P4 | After a run of Form both lists are chosen again (spec 3.6a). They were chosen only when the Planner opened | Reviews of #22: with few slots, a list kept the plan for the old number of slots. In one test it offered 3 animals where 6 could go |
 
 ## 10. Sources
 
