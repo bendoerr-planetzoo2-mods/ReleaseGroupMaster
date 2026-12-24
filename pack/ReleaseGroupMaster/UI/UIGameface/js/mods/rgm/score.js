@@ -1,5 +1,4 @@
-// An animal's gene score, as Trade Center Master and Gene Lens Master have it: the mean of its genes.
-// An exhibit animal has only longevity and fertility. Copied from Trade Center Master.
+// The same score as in Trade Center Master and Gene Lens Master. An exhibit animal has only longevity and fertility.
 
 export const GENES = ['vitality', 'longevity', 'fertility', 'immunity'];
 const EXHIBIT = ['longevity', 'fertility'];
@@ -11,7 +10,6 @@ export function geneScore(animal) {
     return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
 }
 
-// As the badges show it: 0 to 100
 export const shownScore = animal => {
     const s = geneScore(animal);
     return s == null ? null : Math.round(s * 100);

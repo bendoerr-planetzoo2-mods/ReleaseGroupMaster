@@ -49,7 +49,6 @@ function assign(cost) {
 
 export function matching(p) {
     const { males, females } = p;
-    // The best a set of animals can be alone or as a pair, or null
     const best = (members, types) => {
         const type = types.find(t => p.short(t, members) === 0);
         const worth = type ? p.worth(members) : 0;
@@ -62,7 +61,6 @@ export function matching(p) {
     const size = Math.max(males.length, females.length);
     if (!size) return [];
     const pair = Array.from({ length: size }, () => Array(size).fill(null));
-    // What a pair adds over its two animals alone
     const cost = pair.map((_, m) => Array.from({ length: size }, (__, f) => {
         if (m >= males.length || f >= females.length) return 0;
         const a = males[m], b = females[f], both = best([a, b], couples);
@@ -82,7 +80,6 @@ export function matching(p) {
     return groups.map(({ type, members }) => ({ type, members }));
 }
 
-// The most pairs of one type that can be made at once
 export function mostPairs(p, t) {
     const mate = new Map();
     const place = (m, seen) => {

@@ -1,5 +1,3 @@
--- RGM.Game: what the mod's modules share.
-
 local global   = _G
 local api      = global.api
 local pcall    = global.pcall
@@ -79,7 +77,6 @@ Game.Reserves = function(tSuits)
 	return tList
 end
 
--- The game's wildlife reserves, { id, name } each, as its map lists them
 local function allReserves()
 	local S = global.RGMState
 	if S.tReserves == nil then
@@ -118,7 +115,6 @@ Game.ReservesOfGroup = function(sId)
 	return bOk and global.RGMState.tReserves[1] ~= nil and tList or nil
 end
 
--- "id,id,..." as a list, each once
 Game.Ids = function(sIds)
 	local tIds, tSeen = {}, {}
 	for sId in string.gmatch(type(sIds) == "string" and sIds or "", "[^,]+") do
@@ -130,7 +126,7 @@ Game.Ids = function(sIds)
 	return tIds
 end
 
--- The first of the names in tNames that isn't a function of o, or nil. A game update can rename one.
+-- A game update can rename one.
 Game.Missing = function(o, tNames)
 	for _, sName in ipairs(tNames) do
 		if o == nil or type(o[sName]) ~= "function" then
@@ -140,8 +136,7 @@ Game.Missing = function(o, tNames)
 	return nil
 end
 
--- The page's events. The game calls a listener with the last argument it was added with, then the
--- event's values.
+-- The game calls a listener with the last argument it was added with, then the event's values.
 Game.On = function(oView, sEvent, nArgs, fn)
 	oView:AddEventListener(sEvent, nArgs, function(_, ...)
 		local bOk, sError = pcall(fn, ...)
@@ -172,7 +167,6 @@ local function clock()
 	return bOk and tonumber(n) or 0
 end
 
--- Forgets the groups that are done with
 local function prune()
 	for i = #S.tOwn, 1, -1 do
 		local o = S.tOwn[i]
@@ -249,7 +243,6 @@ Game.Drop = function(o)
 	end
 end
 
--- Every frame of the Release Groups tab
 Game.Tidy = function()
 	for _, o in ipairs(S.tOwn) do
 		if o.nDropped ~= nil then

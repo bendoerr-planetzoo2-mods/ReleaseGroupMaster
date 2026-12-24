@@ -1,6 +1,4 @@
-// The Group Planner's button on the Release Groups tab, first in the right side of its header, before the slots bar.
-// After Trade Center Master's toolbar.js: a copy of the header's own white round button, so its look, hover and size are
-// the game's.
+// The button is a copy of the header's own white round button, so its look, hover and size are the game's.
 export const TAB = 'AnimalMarketReleaseGroups_root';
 const HOST = 'AnimalMarketReleaseGroups_rightSideHeader', FILTERS = 'AnimalMarketReleaseGroups_headerFilters';
 const PASSING = ['hover', 'down', 'focused', 'disabled', 'toggled'];
@@ -10,7 +8,6 @@ function each(e, fn) {
     for (const c of Array.from(e.children || [])) each(c, fn);
 }
 
-// env: { document, icon, label, onClick() }
 export function createHeader(env) {
     const doc = env.document;
     const groups = new WeakMap();   // a header -> our element, kept because the game takes it out as it redraws
@@ -60,7 +57,6 @@ export function createHeader(env) {
         return make('RGM_header', button);
     }
 
-    // After each update of the tab's component
     return function keep(root) {
         const host = root.querySelector(`.${HOST}`), filters = root.querySelector(`.${FILTERS}`);
         if (!host || !filters) return;

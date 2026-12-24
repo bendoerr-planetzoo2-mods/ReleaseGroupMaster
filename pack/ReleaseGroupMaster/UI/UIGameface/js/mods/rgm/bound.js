@@ -14,14 +14,12 @@ const sums = list => {
     return s;
 };
 
-// How many groups of a type there can be
 function most(p, t) {
     if (t.males === 1 && t.females === 1 && t.diversity) return mostPairs(p, t);
     const groups = (list, k) => (k ? Math.floor(list.filter(i => p.fits(t, i)).length / k) : Infinity);
     return Math.min(groups(p.males, t.males), groups(p.females, t.females));
 }
 
-// For each set of types (bit by bit): how many males, and how many females, at least one of them takes
 function takers(p) {
     return [p.males, p.females].map(list => {
         const by = list.map(i => p.types.reduce((bits, t, k) => bits | (p.fits(t, i) ? 1 << k : 0), 0));
@@ -34,7 +32,6 @@ export function createBound(p) {
     const cap = p.types.map(t => most(p, t));
     const low = [sums(p.males.map(i => p.score[i])), sums(p.females.map(i => p.score[i]))];
     const [maleTakers, femaleTakers] = takers(p);
-    // Whether every type of a mix can have its animals at once. c: how many groups of each type
     function leavesEnough(c) {
         for (let set = 1; set < maleTakers.length; set++) {
             let m = 0, f = 0;
@@ -99,7 +96,6 @@ export function createBound(p) {
     }
     // The biggest types first, so the first mixes found use the fewest groups
     const order = p.types.map((_, i) => i).sort((a, b) => sizeOf(p.types[b]) - sizeOf(p.types[a]));
-    // Counts that no mix can reach go, down to the first that one can
     while (states.length) {
         const { out, all } = mixesOf(states[0], 1);
         if (out.length || !all) break;

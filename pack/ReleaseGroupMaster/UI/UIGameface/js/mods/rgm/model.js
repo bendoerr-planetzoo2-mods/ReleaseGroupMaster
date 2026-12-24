@@ -33,7 +33,6 @@ export function createProblem({ animals, types: asked, pairs = () => 1, price = 
     const under = (t, i) => MEANS.reduce((miss, g) => miss + (t[g] ? Math.max(0, t[g] - gene[g][i] - SLACK) : 0), 0);
     const fits = (t, i) => under(t, i) === 0 && (animals[i].female ? t.females : t.males) > 0;
 
-    // How far a group is from its type's limits. 0 when it meets them all
     function short(t, members) {
         const k = members.length;
         let miss = 0;
@@ -53,10 +52,8 @@ export function createProblem({ animals, types: asked, pairs = () => 1, price = 
         for (const i of members) w += ANIMAL - score[i];
         return w;
     };
-    // groups: [{ type, members }]
     const planWorth = groups => groups.reduce((w, g) => w + worth(g.members), 0);
 
-    // Why a plan isn't one, or null: for tests, and as a last check before a plan is shown
     function wrong(groups) {
         const seen = new Set();
         for (const { type: t, members } of groups) {
@@ -74,7 +71,6 @@ export function createProblem({ animals, types: asked, pairs = () => 1, price = 
     const all = animals.map((_, i) => i).filter(i => types.some(t => fits(t, i)));
     return {
         animals, types, n, score, gene, cost, pairs, fits, short, worth, planWorth, wrong,
-        // each sex's animals that some type takes, the lowest gene scores first
         males: all.filter(i => !animals[i].female).sort(by),
         females: all.filter(i => animals[i].female).sort(by),
         byScore: by,

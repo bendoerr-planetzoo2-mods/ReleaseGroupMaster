@@ -2,13 +2,11 @@
    Boxes in rem, text in em. The game's page engine needs display: flex on every box, takes no variable
    inside a shorthand, and draws no "…" (ui.js cuts texts). */
 
-/* a width or height includes its padding and edge */
 .RGM_main, .RGM_left, .RGM_view, .RGM_head, .RGM_row, .RGM_tip, .RGM_side, .RGM_spPill, .RGM_card, .RGM_cartCard, .RGM_room, .RGM_fact, .RGM_portrait,
 .RGM_paneHead, .RGM_search, .RGM_searchFrame, .RGM_head > .BEAST_cell, .RGM_row > .BEAST_cell {
   box-sizing: border-box;
 }
 
-/* ----- the page */
 .RGM_main {
   display: flex;
   flex-direction: row;
@@ -30,7 +28,6 @@
   width: 20rem;
   margin-left: 0.5555555556rem;
 }
-/* what a list holds: its name, then its facts */
 .RGM_top {
   display: flex;
   flex-direction: row;
@@ -56,7 +53,6 @@
   display: flex;
   flex: 1;
 }
-/* a species' picture before its name (Zoo Breeding Master's) */
 .RGM_portrait {
   flex-shrink: 0;
   width: 2rem;
@@ -73,8 +69,6 @@
   background-size: cover;
   background-position: center;
 }
-/* a pane to the page's foot, its title and its buttons on darker strips, as the game's right panel (Trade
-   Center Master's) */
 .RGM_fullPane {
   flex: 1;
   min-height: 0;
@@ -122,7 +116,6 @@
   width: 10em;
 }
 
-/* ----- a line of a list: the game's check box, then the row (Trade Center Master's) */
 .RGM_line {
   display: flex;
   flex-direction: row;
@@ -175,7 +168,6 @@
   opacity: 1;
 }
 
-/* ----- the finished groups */
 .RGM_headLine {
   padding: 0 0.8888888889rem 0 0.2777777778rem;
 }
@@ -221,7 +213,6 @@
 .RGM_cState {
   width: 10.6rem;
 }
-/* a group this reserve doesn't take, under the others */
 .RGM_group {
   display: flex;
   padding: 0.8333333333rem 0 0.2777777778rem 2.2222222222rem;
@@ -256,7 +247,6 @@
   padding: 2.2222222222rem 0;
 }
 
-/* ----- the right side */
 .RGM_fact, .RGM_value {
   display: flex;
   flex-direction: row;
@@ -309,7 +299,6 @@
   font-weight: bold;
 }
 
-/* ----- a box that scrolls, with the game's scrollbar */
 .RGM_scroll, .RGM_view, .RGM_content {
   display: flex;
   flex-direction: column;
@@ -605,7 +594,6 @@
   color: var(--white);
 }
 
-/* ----- the proposed groups */
 .RGM_section {
   display: flex;
   flex-direction: row;
@@ -727,7 +715,6 @@
   margin-right: 0.5555555556rem;
 }
 
-/* ----- the cart */
 .RGM_cart {
   width: 22rem;
 }
@@ -752,7 +739,6 @@
   border-radius: 0;
   background-color: var(--pink);
 }
-/* a group in the cart, as Trade Center Master's cards */
 .RGM_cards > .RGM_view {
   padding-right: 0.6666666667rem;
 }
@@ -785,12 +771,10 @@
   white-space: nowrap;
 }
 
-/* ----- the button on the Release Groups tab (header.js) */
 .RGM_header {
   display: flex;
   margin-right: 0.5555555556rem;
 }
-/* the game's tooltip, over the button and to its left */
 .RGM_gameTip {
   display: flex;
   position: absolute;

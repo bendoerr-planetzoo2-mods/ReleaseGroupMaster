@@ -1,5 +1,3 @@
--- Registers Release Group Master with BEAST.
---
 -- The game runs this file without catching errors: take every global from _G before module(...),
 -- and only build tables at the top level.
 
@@ -66,7 +64,6 @@ local BEASTEntry = {
 			func   = "TransitionOut",
 			after  = function() reserve().OnCutsceneOver() end,
 		})
-		-- The Release Groups tab: its frames, and the player leaving it
 		local TAB = "StartScreen.Globe.ReleaseGroupsHubMode"
 		add({ module = TAB, func = "Advance", before = function(mode)
 			if not storage().Checking() then

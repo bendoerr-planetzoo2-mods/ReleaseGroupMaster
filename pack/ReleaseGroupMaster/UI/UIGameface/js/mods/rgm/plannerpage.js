@@ -1,4 +1,3 @@
-// The Group Planner page. planner.js does the work.
 import { counted, createUi, levelOf, number, RECHECK_MS, reservesText } from './ui.js';
 import { textEm } from './text.js';
 
@@ -16,15 +15,13 @@ export const percent = v => `${Math.round(v * 100)}%`;
 const LINES = { waiting: () => 'Waiting', reading: () => 'Reading', planning: () => 'Planning', failed: () => 'Not read',
     ready: s => (s.shown ? counted(s.shown, 'group') : s.own.length || s.cut ? 'No free slot' : 'No group') };
 
-// env: { document, body, setTimeout }; planner: planner.js's
 export function createPlannerPage(planner, env) {
     const ui = createUi(env);
     const { el, add } = ui;
-    let chosen = null;          // a species, or null: all of them
-    let query = '';             // the species' search
-    let cards = [];             // the proposed groups on the page: { group, paint() }
+    let chosen = null;
+    let query = '';
+    let cards = [];
 
-    // ----- the page, built once
     const main = el('RGM_main');
     const find = ui.search('Species Search', text => {
         query = text;
@@ -52,7 +49,6 @@ export function createPlannerPage(planner, env) {
             add(el('BEAST_pane RGM_fullPane'), add(el('RGM_paneHead'), cartTitle, cartFacts, clear.root), cartWell.root, add(el('RGM_paneFoot'), form.root, stop.root))));
     env.body.appendChild(main);
 
-    // ----- the species
     function speciesRow(s, name, line, count, pick) {
         const on = s ? chosen === s.id : chosen == null;
         const row = el(`RGM_sp${on ? ' RGM_spOn' : ''}`);
@@ -85,7 +81,6 @@ export function createPlannerPage(planner, env) {
         speciesWell.update();
     }
 
-    // ----- the proposed groups
     // lit: takes the parts that turn white on a picked card. The game restyles only what a class is set
     // on, not what is inside it
     function member(a, lit) {
@@ -119,7 +114,6 @@ export function createPlannerPage(planner, env) {
         add(box, add(el('RGM_cardType'), type.root, limits(g, lit)), members, ui.addTip(el('RGM_cardScore', String(g.score)), () => 'Average gene score'));
         const root = add(el('RGM_line RGM_cardLine'), tick.root, box);
         root.addEventListener('click', () => planner.toggle(g));
-        // Why it can't be added, while it can't
         ui.addTip(root, () => (planner.inCart(g) ? null : planner.blocked(g)));
         return {
             group: g, root,
@@ -132,13 +126,11 @@ export function createPlannerPage(planner, env) {
             },
         };
     }
-    // Why animals stay in storage, for one species
     function left(s) {
         const parts = [...s.out].map(([reason, n]) => `${number(n)} ${reason}`);
         if (s.spare) parts.push(`${number(s.spare)} ${s.spare === 1 ? 'fits' : 'fit'} no group`);
         return parts.length ? `Left out: ${parts.join(' · ')}` : '';
     }
-    // A species' name with its picture, what is planned of it, and the reserves that suit it. room: the line's
     function heading(e, s, groups, animals, room) {
         ui.clear(e);
         const facts = groups ? `${counted(groups, 'group')} · ${counted(animals, 'animal')}` : '';
@@ -180,7 +172,6 @@ export function createPlannerPage(planner, env) {
         groupsWell.update();
     }
 
-    // ----- the cart
     function cartCard(g, state, words, onRemove) {
         const species = planner.species().find(s => s.id === g.species);
         const name = ui.textBox('BEAST_strong RGM_cartName', ROOM.cartName, 'bold');
@@ -228,7 +219,6 @@ export function createPlannerPage(planner, env) {
     }
 
     return {
-        // what: planner.js's changed()
         changed: what => (what === 'cart' ? drawCart() : draw()),
         show() {
             draw();
