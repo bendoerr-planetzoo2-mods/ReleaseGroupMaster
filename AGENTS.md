@@ -56,7 +56,7 @@ Read this first. Updated: 2026-12-21.
 | Task | Command (from this repo's root unless said) |
 |---|---|
 | Build the pack | from a BEAST checkout: `<venv python> tools\build_pack.py --cobra-tools <cobra-tools> --python <venv python> --src <ReleaseGroupMaster>\pack\ReleaseGroupMaster --out <scratch>` |
-| Lua tests | `BEAST=<BEAST checkout> lua tests/lua/test_<name>.lua`. Without `BEAST`, `test_beast.lua` is skipped and says so |
+| Lua tests | `BEAST=<BEAST checkout> lua tests/lua/test_<name>.lua`. Without `BEAST`, `test_beast.lua` is skipped and says so, unless `CI` is set or `BEAST_REQUIRED=1`: then it fails. CI checks out BEAST's `main` and sets `BEAST` |
 | Global names | `python tools/check_globals.py --luac <luac> pack/ReleaseGroupMaster/Main/*.lua`; its own test: `python tests/test_check_globals.py <luac>` |
 | Page tests (Node 22+) | `node --test "tests/**/*.test.mjs"`. With `RGM_LIMITS=<the session findings' folder>` the plan is also tested under the game's own limits; without it those tests are skipped and say so |
 
