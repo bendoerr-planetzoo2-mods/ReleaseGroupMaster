@@ -150,6 +150,14 @@ test('fewer groups: the best known plan for each number of them', () => {
     assert.deepEqual(plans[2].groups, ['ddddddd'], 'two groups can do no better than the one');
 });
 
+test('fewer groups: of plans that are as good, the first with the fewest groups', () => {
+    // As the genes of the same animals add up in another order: a hair apart
+    const worth = { abc: 3, ab: 2, c: 1 + 1e-12, ac: 2, b: 1 + 1e-12, d: 1, e: 1.5 };
+    const best = plans => fewer(plans.map(groups => ({ groups })), g => worth[g]).map(x => x.groups);
+    assert.deepEqual(best([['ab', 'c'], ['abc']]), [[], ['abc'], ['abc']], 'not in two what goes in one');
+    assert.deepEqual(best([['ab', 'd'], ['ac', 'b']]), [[], ['ab'], ['ab', 'd']], 'the first one stays');
+    assert.deepEqual(best([['ab', 'd'], ['ac', 'e']]), [[], ['ab'], ['ac', 'e']], 'unless there is better');
+});
 test('fewer groups: the best of a plan stay, whatever their order', () => {
     assert.deepEqual(fewer([{ groups: ['c', 'aaaa', 'bb'] }], g => g.length).map(x => x.worth), [0, 4, 6, 7]);
 });

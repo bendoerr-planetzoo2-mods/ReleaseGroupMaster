@@ -13,13 +13,14 @@ const pair = [named(type('pair', 1, 1), 'Pair')];
 const animals = (prefix, n, o = () => ({})) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, name: `N${String(i).padStart(2, '0')}`, female: i % 2 === 1, stage: 'adult',
     genes: { vitality: 0.5, longevity: i / 100, fertility: 0.5, immunity: 0.5 }, out: null, ...o(i) }));
 
-function setUp(data, { slots = { used: 0, total: 100 }, make = async () => ({ ok: true }), tick = 0.01 } = {}) {
+function setUp(data, { slots = { used: 0, total: 100 }, make = async () => ({ ok: true }), reading = null, tick = 0.01 } = {}) {
     const log = [], waits = [];
     let t = 0;
     const source = {
         species: async () => ({ species: Object.keys(data).map(id => ({ id, name: id })), slots }),
         read: async id => {
             log.push(id);
+            if (reading) await reading(id);
             if (data[id] instanceof Error) throw data[id];
             return { pairs: () => 1, types: pair, ...data[id] };
         },
@@ -143,8 +144,9 @@ test('one species with few slots: as many animals as any groups could release', 
 
 test('fewer slots than groups: all species share them so the most animals go; one species has its own plan', async () => {
     const one = [named(type('one', 1, 0), 'One'), named(type('girl', 0, 1), 'Girl')], four = [named(type('four', 2, 2), 'Four')];
-    const { p } = setUp({ Bear: { animals: animals('b', 6), types: one }, Lion: { animals: animals('l', 8), types: four } }, { slots: { used: 0, total: 3 } });
+    const { p, waits } = setUp({ Bear: { animals: animals('b', 6), types: one }, Cat: { animals: animals('c', 3), types: four }, Lion: { animals: animals('l', 8), types: four } }, { slots: { used: 0, total: 3 } });
     await p.open();
+    assert.equal(waits.length, 3 + 2 * PRICES.length, 'no price for the cats, who make no group');
     assert.deepEqual(p.proposed().map(g => g.animals.length).sort(), [1, 4, 4]);
     assert.equal(p.proposed('Bear').length, 3, 'as many of its own as there are slots');
     p.addAll(p.proposed('Lion'));
@@ -174,11 +176,13 @@ async function form(p, groups) {
 }
 test('after forming: the lists are chosen again for the slots that are left', async () => {
     // Six apes go alone or in pairs, so with three slots fewer they have to go in pairs
-    const { p } = setUp({ Ape: { animals: animals('a', 6), types: [...alone, ...pair] }, Bear: { animals: animals('b', 6), types: alone } }, { slots: { used: 94, total: 100 } });
+    const { p, log } = setUp({ Ape: { animals: animals('a', 6), types: [...alone, ...pair] }, Bear: { animals: animals('b', 6), types: alone } }, { slots: { used: 94, total: 100 } });
     await p.open();
     assert.deepEqual([sum(p.proposed('Ape')), p.proposed('Bear').length, p.species()[0].cut], [6, 6, false]);
+    log.length = 0;
     await form(p, p.proposed('Bear').slice(0, 3));
-    assert.deepEqual([p.free(), ids(p.proposed('Ape')), p.species()[0].cut], [3, ['a0+a1', 'a2+a3', 'a4+a5'], true]);
+    assert.equal(log.filter(x => x === 'plan').length, 3 + 1 + 1, 'drawn for each group made, for the apes, and for All species');
+    assert.deepEqual([p.free(), ids(p.proposed('Ape')), p.species()[0].cut], [3, ['a0+a1', 'a2+a3', 'a4+a5'], false]);
     assert.deepEqual(ids(p.proposed()), ['a0+a1', 'a2+a3', 'a4+a5'], 'on All species too');
     // Two pairs of the apes, and what is left has one slot
     await form(p, p.proposed('Ape').slice(0, 2));
@@ -188,12 +192,13 @@ test('after forming: the lists are chosen again for the slots that are left', as
 });
 
 test('after forming with a slot for every group: nothing is planned again', async () => {
-    const { p, waits } = setUp({ Ape: { animals: animals('a', 6), types: [...alone, ...pair] }, Bear: { animals: animals('b', 5) } });
+    const { p, log, waits } = setUp({ Ape: { animals: animals('a', 6), types: [...alone, ...pair] }, Bear: { animals: animals('b', 5) } });
     await p.open();
     const before = ids(p.proposed()), slices = waits.length;
+    log.length = 0;
     await form(p, p.proposed().slice(1, 2));
     assert.deepEqual(ids(p.proposed()), before.filter((_, i) => i !== 1));
-    assert.deepEqual([waits.length, p.species()[1].spare], [slices, 1]);
+    assert.deepEqual([waits.length, p.species()[1].spare, log.filter(x => x === 'plan').length], [slices, 1, 2]);
 });
 
 test('formed at any time with few slots: each list releases as many animals as any groups could', async () => {
@@ -215,7 +220,8 @@ test('formed at any time with few slots: each list releases as many animals as a
 test('after forming a part of a list: the rest of it changes only for more animals or lower genes', async () => {
     const worth = groups => groups.flatMap(g => g.animals).reduce((n, a) => n + 1000 - geneScore(a), 0), keys = groups => groups.map(g => g.key).sort().join();
     const kinds = [SPECIES.herd, SPECIES.family, SPECIES.pride], same = { Bear: 0, all: 0 };
-    for (let seed = 0; seed < 16; seed++) {
+    // In 152, 188 and 328 other groups are just as good
+    for (const seed of [...Array(16).keys(), 152, 188, 328]) {
         const name = seed % 2 ? 'Bear' : null, R = random(300 + seed);
         const data = Object.fromEntries((name ? ['Bear'] : ['Bear', 'Lion']).map((id, i) => {
             const h = herd(16, R, { quality: 0.6 });
@@ -229,7 +235,7 @@ test('after forming a part of a list: the rest of it changes only for more anima
         if (keys(now) === keys(rest)) same[name || 'all']++;
         else assert.ok(worth(now) > worth(rest) + 1e-6, `seed ${seed}: other groups for nothing`);
     }
-    assert.ok(same.Bear >= 4 && same.all >= 4, `${same.Bear} and ${same.all} of 8 stayed`);
+    assert.ok(same.Bear >= 4 && same.all >= 6, `${same.Bear} of 8 and ${same.all} of 11 stayed`);
 });
 
 test('forming while other species are planned: the lists are chosen again once, when the run is over', async () => {
@@ -361,6 +367,17 @@ test('the game still lists a made group\'s animals: they aren\'t offered again',
     assert.deepEqual([ids(p.proposed()), p.species()[0].animals], [['b4+b5'], 2], 'opened again while it was made');
 });
 
+test('closed while a species is read: the others aren\'t read after it', async () => {
+    let read;
+    const { p, reads, waits } = setUp({ Ape: { animals: animals('a', 4) }, Bear: { animals: animals('b', 4) }, Cat: { animals: animals('c', 4) } }, { reading: () => new Promise(r => { read = r; }) });
+    p.open();
+    await until(() => read);
+    p.close();
+    read();
+    for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+    assert.deepEqual([reads(), waits.length], [['Ape'], 0]);
+});
+
 test('closed while a group is made: nothing more is read or planned after it', async () => {
     let done;
     const { p, reads, waits } = setUp({ Ape: { animals: animals('a', 4) }, Bear: { animals: animals('b', 4) }, Cat: { animals: animals('c', 4) } }, { make: () => new Promise(r => { done = r; }) });
@@ -385,7 +402,7 @@ test('no answer from the game: the group isn\'t offered again, and its slot coun
     const few = setUp({ Ape: { animals: animals('a', 6), types: [...alone, ...pair] }, Bear: { animals: animals('b', 3), types: alone } }, { slots: { used: 94, total: 100 }, make: async () => ({ ok: false, unsure: true }) }).p;
     await few.open();
     await form(few, few.proposed('Bear'));
-    assert.deepEqual([few.free(), sum(few.proposed('Ape'))], [3, 6], 'the lists are chosen again too');
+    assert.deepEqual([few.free(), ids(few.proposed('Ape'))], [3, ['a0+a1', 'a2+a3', 'a4+a5']], 'the lists are chosen again too');
 });
 
 test('a whole storage: every plan keeps its limits', async () => {

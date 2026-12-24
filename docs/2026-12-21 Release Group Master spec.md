@@ -90,7 +90,7 @@ Status: draft 9: a storage row without its animal's permanent ID is matched by w
 
 3.6. **Types vary by species:** wildebeest offer Mixed, Male Bachelor Herd and Female Group. One type number can carry another name per species (type 3 is Female Group for wildebeest, Maternal Family for giraffe and leopard). RGM shows the game's name for each species (S1 3.5a).
 
-3.6a. **Slots:** when fewer slots are free than the plan has groups, the plan releases the most animals the free slots allow, so bigger types win (3B.8). All species shares the slots; one species' own list is planned as if all of them were free for it. After a run of Form both are chosen again, for the animals and the slots that are left. The rest of a list then only changes for more animals or lower genes.
+3.6a. **Slots:** when fewer slots are free than the plan has groups, the plan releases the most animals the free slots allow, so bigger types win (3B.8). All species shares the slots; one species' own list is planned as if all of them were free for it. After a run of Form both are chosen again, for the animals and the slots that are left. The rest of a list then only changes for more animals, lower genes or fewer groups.
 
 3.7. **Form** makes every group in the cart, one at a time, through the hub engine (5.1). Each group ends finalized, ready for release; one that fails is deleted. A row per group shows its progress and ends "Formed" or the reason it stopped. The game's own Release Groups grid updates as groups form.
 

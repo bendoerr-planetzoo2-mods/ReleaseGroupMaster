@@ -72,5 +72,5 @@ export async function formAnyTime(createPlanner, seed, { kinds = Object.values(S
         if (new Set(ids).size < ids.length || ids.some(id => gone.has(id))) wrong.push(`${name}: an animal twice`);
         for (const g of list) if (g.animals.filter(a => a.female).length !== g.type.females || g.animals.length !== g.type.females + g.type.males) wrong.push(`${name}: a group with the wrong sexes`);
     }
-    return { wrong, few: free > 0 && p.species().some(s => s.cut || s.shared) };
+    return { wrong, few: free > 0 && p.species().reduce((a, s) => a + s.best.groups.length, 0) > free };
 }

@@ -74,7 +74,7 @@ export function createPlanner(source, env) {
     }
     // The best of them for each number of groups, less the groups with animals that are gone. What the lists
     // show now comes first, so they only change for something better
-    const byCount = (s, plans) => fewer([s.ownPlan, s.sharedPlan, ...plans].filter(Boolean).map(p => ({ groups: p.groups.filter(g => g.members.every(i => isHere(s, i))) })), g => s.problem.worth(g.members));
+    const byCount = (s, plans, now = [s.ownPlan, s.sharedPlan]) => fewer([...now, ...plans].filter(Boolean).map(p => ({ groups: p.groups.filter(g => g.members.every(i => isHere(s, i))) })), g => s.problem.worth(g.members));
 
     // The best plan, when there is a slot for each of its groups
     function setBest(s, plans) {
@@ -126,20 +126,18 @@ export function createPlanner(source, env) {
         // A group from another plan can have taken some of a group's animals: the others need a new one
         const broken = s.best.groups.some(g => g.members.some(i => isHere(s, i)) && !g.members.every(i => isHere(s, i)));
         setBest(s, broken ? [s.best, await plan(s)] : [s.best]);
-        if (!broken && !s.cut && s.best.groups.length <= free()) return;       // its list still has them all
+        const keys = () => s.own.map(g => g.key).join(), before = keys();
         await choose(s);
-        env.changed('plan');
+        if (keys() !== before) env.changed('plan');
     }
 
-    // More groups than slots: find the ones that release the most animals
+    // The list of All species. With more groups than slots, the ones that release the most animals
     async function shareSlots() {
-        const planned = list.filter(s => s.status === 'ready' && s.best.groups.length);
+        const planned = list.filter(s => s.status === 'ready');
         const few = free() > 0 && planned.reduce((n, s) => n + s.best.groups.length, 0) > free();
-        if (few) for (const s of planned) await priced(s);
+        if (few) for (const s of planned) if (s.best.groups.length) await priced(s);
         // Groups can have been made meanwhile
-        const parts = few ? share(planned.map(s => byCount(s, s.priced)), free()) : [];
-        for (const s of list) s.shared = null;
-        parts.forEach((groups, i) => {
+        share(planned.map(s => byCount(s, (few && s.priced) || [s.best], [s.sharedPlan, s.ownPlan])), free()).forEach((groups, i) => {
             planned[i].sharedPlan = { groups };
             planned[i].shared = groupsOf(planned[i], groups);
         });
