@@ -256,7 +256,7 @@ Both agreed with the game's own "Suitable Wildlife Reserves" for the two species
 
 10.2. **Session S2** (2026-12-21) answered what the plan needed: live limits, the diversity rule, measuring with the dialog closed, a bare release's animals, and how rows match.
 
-10.3. **Sessions S3 to S5** (2026-12-21) tried both pieces in the game: [report](experiments/2026-12-21%20Sessions%20S3%20to%20S5.md). Its section 6 lists what isn't checked yet.
+10.3. **Sessions S3 to S5** (2026-12-21) tried both pieces in the game: [report](experiments/2026-12-21%20Sessions%20S3%20to%20S5.md). Its sections 6, 8.3 and 9.5 list what isn't checked yet.
 
 ## 11. Grades
 
