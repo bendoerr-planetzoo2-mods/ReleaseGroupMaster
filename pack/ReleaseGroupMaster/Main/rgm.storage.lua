@@ -131,7 +131,7 @@ local function readRows()
 			local sMarks = marksOf(value("species"), value("name"), value("gender"), function(g) return value("value", "genetics", g[2]) end)
 			-- Two that nothing tells apart: neither is taken if one is a Keep or on the Market
 			local o = tByMarks[sMarks] or r
-			tByMarks[sMarks] = { tag = o.tag == KEEP and KEEP or r.tag, listed = o.listed or r.listed }
+			tByMarks[sMarks] = { tag = o.tag == KEEP and KEEP or r.tag, listed = o.listed or r.listed, nRows = (o.nRows or 0) + 1 }
 		end
 		n = n + 1
 	end
@@ -139,12 +139,19 @@ end
 
 -- Finds each animal's row. Returns how many have none. tOf: the animals' species
 local function findRows(tIds, tOf, tById, tByMarks)
-	local a, nNone = api.world.GetWorldAPIs().animals, 0
+	local a, tMarks, tClaims, nNone = api.world.GetWorldAPIs().animals, {}, {}, 0
 	for _, sId in ipairs(tIds) do
-		local r = tById[sId]
-		if r == nil then
+		if tById[sId] == nil then
 			local d = a:GetMarketAnimalCompareMatesData(sId, BY_GUID)
-			r = tByMarks[marksOf("[Animal_" .. tOf[sId] .. "]", "[STRING_LITERAL:Value=|" .. tostring(d.sName) .. "|]", d.nGender, function(g) return (d.tGenes or {})[g[1]] end)]
+			local s = marksOf("[Animal_" .. tOf[sId] .. "]", "[STRING_LITERAL:Value=|" .. tostring(d.sName) .. "|]", d.nGender, function(g) return (d.tGenes or {})[g[1]] end)
+			tMarks[sId], tClaims[s] = s, (tClaims[s] or 0) + 1
+		end
+	end
+	for _, sId in ipairs(tIds) do
+		local r, s = tById[sId], tMarks[sId]
+		-- More animals than rows: one has none, and it could be the Keep
+		if s ~= nil and tByMarks[s] ~= nil and tClaims[s] <= tByMarks[s].nRows then
+			r = tByMarks[s]
 		end
 		T.tRows[sId] = r or false
 		nNone = nNone + (r and 0 or 1)
@@ -285,7 +292,7 @@ end
 
 -- The rows come some frames later; the game's own page waits for loadingItems too
 STAGES.rows = function(tJob, _, bLate)
-	if game().Value({ "hubAnimalsData", "network" }, "loadingItems") ~= true and T.nTime >= (tJob.nLook or 0) then
+	if game().Value({ "hubAnimalsData", "network" }, "loadingItems") ~= true and (bLate or T.nTime >= (tJob.nLook or 0)) then
 		tJob.nLook = T.nTime + STEP_S
 		local n, tById, tByMarks = readRows()
 		if n ~= tJob.nRows then

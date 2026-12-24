@@ -183,7 +183,7 @@ local planetHub = {
 					G.bLoading = false
 				end)
 			end
-		end)
+		end, G.nList)
 	end,
 	StorageGetIDAndAIDType = function(sRow)
 		local r = G.tRows and G.tRows[sRow]
@@ -457,6 +457,37 @@ run(6)
 tOn.RGM_Stock("Oryx")
 run(6)
 is(why(), "The game didn't show the animals' storage tags", "opened again without a list: the old tags don't count")
+
+-- Two that nothing tells apart, with the Keep or the listing on the second row
+open({ tTags = { z2 = 4 } })
+G.tSpecies.Oryx = { z1 = zoo("Ade", 0), z2 = zoo("Ade", 0), z3 = zoo("Twin", 0), z4 = zoo("Twin", 0, nil, true) }
+tOn.RGM_Stock("Oryx")
+run(3)
+is(outsOf(tSent[1][2].animals), "z1 4, z2 4, z3 0 listed, z4 0 listed", "the second row counts as much as the first")
+-- One of the two rows is missing: whose is the other? Neither is taken
+for _, sGone in ipairs({ "z1", "z2" }) do
+	for _, bOwnId in ipairs({ false, true }) do
+		open({ tTags = { z2 = 4 }, sNoRow = sGone })
+		G.tSpecies.Oryx = { z1 = zoo("Ade", 0), z2 = zoo("Ade", 0), z3 = zoo("Bo", 0) }
+		G.tSpecies.Oryx[sGone].bZoo = not bOwnId
+		tOn.RGM_Stock("Oryx")
+		run(4)
+		is(outsOf(tSent[1][2].animals), "z1 0 not shown, z2 0 not shown, z3 0", "one row for two animals, " .. sGone .. " has none")
+	end
+end
+-- The list comes in two parts, the Keep's row in the second
+open({ tTags = { z2 = 4 }, nFirst = 2 })
+G.tSpecies = { Oryx = { a1 = animal("Ada", 0, 1), z1 = zoo("Ade", 0), z2 = zoo("Ade", 0) } }
+tOn.RGM_Stock("Oryx")
+run(3)
+is(outsOf(tSent[1][2].animals), "a1 0, z1 4, z2 4", "the first part isn't enough")
+-- The list comes late and lacks an animal: the others are planned, whatever the moment
+for i = 0, 40 do
+	open({ sNoRow = "a2", nList = 3.6 + i * 0.03 })
+	tOn.RGM_Species(1)
+	run(6)
+	check(#tSent == 1 and why() == nil and #tSent[1][2].species == 2, "a list after " .. (3.6 + i * 0.03) .. " s: " .. tostring(why()))
+end
 
 -- An animal the game offers for release that Storage doesn't show, as one whose group was just formed
 open({ sNoRow = "a2", tFilters = { sFilterText = "Bo", nAgeMin = 1 } })

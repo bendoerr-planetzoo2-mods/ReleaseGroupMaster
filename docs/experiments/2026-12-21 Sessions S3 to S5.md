@@ -149,4 +149,4 @@ The members were the planned ones, and the game marked every group "Ready for Re
 
 9.2. **Two faults:** the 14 that weren't "for sale" were waited for in vain, which stopped the whole Planner. The other 63 were left out as listed, though they aren't. S8 missed both, because after a fresh start every row had a permanent ID.
 
-9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: 187 of 187 animals get their own tag, and none counts as listed. In the game: not seen yet.
+9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: each of the 187 animals whose row was caught matches one row, 112 by permanent ID and 75 by its marks, and none counts as listed. The 75 have no ID to hold the match against; no two of the rows look alike. In the game: not seen yet.
