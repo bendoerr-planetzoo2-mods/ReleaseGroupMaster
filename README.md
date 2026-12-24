@@ -5,6 +5,7 @@
 <h3 align="center">Master the return to the wild.</h3>
 
 <p align="center">
+  <a href="#how-it-packs-your-groups">How it packs</a> ·
   <a href="#install">Install</a> ·
   <a href="#if-something-looks-wrong">Something wrong?</a> ·
   <a href="#faq">FAQ</a> ·
@@ -28,6 +29,31 @@ It adds two pages:
 | <img src="https://raw.githubusercontent.com/bendoerr-planetzoo2-mods/ZooBreedingMaster/main/docs/brand/zbm-icon.svg" width="40" height="40" alt=""> | [Zoo Breeding Master](https://github.com/bendoerr-planetzoo2-mods/ZooBreedingMaster) | Soon | **Master the family tree.** Plans each species' breeding and makes the moves, when you say so or by itself. |
 | <img src="https://raw.githubusercontent.com/bendoerr-planetzoo2-mods/ReleaseGroupMaster/main/docs/brand/rgm-icon.svg" width="40" height="40" alt=""> | [Release Group Master](https://github.com/bendoerr-planetzoo2-mods/ReleaseGroupMaster) | Soon | **Master the return to the wild.** Optimize, pack and automate release groups. |
 | <img src="https://raw.githubusercontent.com/bendoerr-planetzoo2-mods/GeneLensMaster/main/docs/brand/glm-icon.svg" width="40" height="40" alt=""> | [Gene Lens Master](https://github.com/bendoerr-planetzoo2-mods/GeneLensMaster) | Soon | **Master the gene pool.** Discover the game's hidden genetics. |
+
+## How it packs your groups
+
+Packing release groups is a puzzle, because every group you make leaves fewer animals for the next one. Say you have 2 male and 8 female blue wildebeest. Two mixed groups, each a male with three females, release 8 animals and leave 2 females behind. Two groups of four females, plus each male on his own, release all 10.
+
+The Group Planner solves that puzzle for each species in your storage. It looks for:
+
+1. **The most animals released.**
+2. **Then the lowest genes.** If two plans release the same number, it takes the one with the lower average genes.
+
+The most animals comes first, so your best ones can end up in the plan too. Tag the ones you want to stay **Keep** in storage. The [FAQ](#faq) says what else it leaves out.
+
+Every group it plans meets the game's own limits for that kind of group: how many males and females it needs, the lowest longevity, fertility and immunity each animal can have, and how much genetic diversity the group needs as a whole. The mod reads those limits from the game.
+
+How it finds the plan depends on the herd:
+
+| Herd | What it does | Is it the best plan? |
+|---|---|---|
+| 13 animals or fewer | Looks at every group they could make and picks the best combination | Always |
+| Any number, if the species only goes alone or as a male and a female | Works out the best matches | Always |
+| Bigger herds of other species | Works out the best result any plan could reach. Then it builds a plan and keeps regrouping a few animals at a time to get closer to it | Usually. A plan that reaches that result can't be beaten, so the mod stops there. Otherwise you get the best plan it finds in 0.3 seconds of computing |
+
+**Not enough free slots?** Every release group takes a slot. If the plans for all your species have more groups than you have free slots, **All species** plans again for the slots you have, and bigger groups win. A single species' page keeps the biggest groups of its own plan. With two free slots, the wildebeest above go in two groups of four, mixed or all female.
+
+It's the same kind of puzzle as arranging kidney swaps between donors and patients, and the mod uses methods from that field. The [spec](docs/2026-12-21%20Release%20Group%20Master%20spec.md#3b-the-plan-the-optimizer) has the math, the tests and the sources.
 
 ## How AI is used here
 
