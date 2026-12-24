@@ -1,5 +1,3 @@
-// The pieces the pages are made of, in the game's look, on BEAST's shared classes (fieldkit.css). After Zoo Breeding
-// Master's, and the check box after Trade Center Master's.
 import { fitTextEm, textEm } from './text.js';
 
 export const RECHECK_MS = [0, 60, 250, 800];    // the game lays a new box out later: measure again then
@@ -7,7 +5,7 @@ export const WHEEL_PX = 90;
 const THUMB_MIN = 0.2;
 const SPARE_EM = 0.1;                           // the font's widths are within about 1%
 const TIP_REM = 28;                             // rgm.css's widest tooltip
-const SEARCH_MS = 250;                          // after the last key
+const SEARCH_MS = 250;
 
 // Lua's empty table can arrive as an object
 export const listOf = v => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []));
@@ -17,18 +15,15 @@ export const counted = (n, one) => `${number(n)} ${one}${n === 1 ? '' : 's'}`;
 // The game's colors for a gene: under a third is bad, from two thirds good
 export const levelOf = v => (v < 0.33 ? 'BEAST_bad' : v >= 0.66 ? 'BEAST_good' : 'BEAST_warn');
 
-// The wildlife reserves that suit a species: their names, and a tooltip. names: a list, or null (not known)
 export const reservesText = names => (!names ? { text: '', tip: null } : names.length ? { text: names.join(' · '), tip: 'Suitable Wildlife Reserves' }
     : { text: 'No Wildlife Reserve', tip: 'Conservation Projects or Quick Release only' });
 
-// The scrollbar's thumb, as shares of its track
 export function thumbOf(view, total, top) {
     if (!(view > 0) || !(total > view + 1)) return { show: false, size: 1, at: 0 };
     const size = Math.max(THUMB_MIN, Math.min(1, view / total));
     return { show: true, size, at: Math.max(0, Math.min(1, (top || 0) / (total - view))) * (1 - size) };
 }
 
-// env: { document, setTimeout }
 export function createUi(env) {
     const doc = env.document;
 
@@ -43,7 +38,6 @@ export function createUi(env) {
         return parent;
     }
     const clear = e => { while (e.firstChild) e.removeChild(e.firstChild); };
-    // Only a change is written
     const setText = (e, text) => { if (e.textContent !== text) e.textContent = text; };
     const setClass = (e, cls, on) => { if (e.classList.contains(cls) !== !!on) e.classList[on ? 'add' : 'remove'](cls); };
 
@@ -73,9 +67,8 @@ export function createUi(env) {
     }
     const fit = (text, rem, weight = 'regular') => fitTextEm(text, rem * emPerRem - SPARE_EM, weight);
 
-    // One tooltip, under what the mouse is over, or over it in the page's lowest quarter
     let tip = null;
-    let tipOf = null;       // what it is of, while it shows
+    let tipOf = null;
     const hideTip = () => {
         if (tip) setClass(tip, 'RGM_tipOn', false);
         tipOf = null;
@@ -138,14 +131,12 @@ export function createUi(env) {
         };
     }
 
-    // The game's check box. set(on) changes it in place
     function tickBox() {
         const root = el('RGM_tick'), fill = el('RGM_tickFill');
         add(root, add(el('RGM_tickBox'), el('RGM_tickFrame'), fill));
         return { root, set: on => setClass(fill, 'RGM_ticked', on) };
     }
 
-    // A species' picture in a circle, before its name
     function portrait(picture) {
         const e = el('RGM_portrait');
         e.style.backgroundImage = `url(/${picture})`;
@@ -199,7 +190,6 @@ export function createUi(env) {
         return root;
     }
 
-    // A box that scrolls by the wheel, with the game's scrollbar while its content is taller
     function scroller(cls) {
         const root = el(`RGM_scroll ${cls}`);
         const view = el('RGM_view'), content = el('RGM_content');
@@ -225,7 +215,6 @@ export function createUi(env) {
         return {
             root, content,
             update: () => { for (const ms of RECHECK_MS) env.setTimeout(draw, ms); },
-            // Bring a child into view
             reveal(e) {
                 const v = box(view), r = box(e);
                 if (r.top < v.top) to((view.scrollTop || 0) - (v.top - r.top));

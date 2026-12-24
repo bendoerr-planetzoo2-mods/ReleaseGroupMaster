@@ -44,7 +44,7 @@ local CUTSCENE_S      = 60    -- a cutscene takes about 15 s
 local LOADING_S       = 20    -- the game can still be loading the groups when the reserve opens
 local SETTLE_S        = 3     -- don't read the hub's list this soon after a release: the game may be rebuilding it
 local REWARDS_S       = 20    -- just after loading, the game took 5 s to work them out
-local LOOK_S          = 0.25  -- between looks at them
+local LOOK_S          = 0.25
 local PAUSE_S         = 1.5   -- between groups, if BEAST doesn't say
 local FRAME_MOST_S    = 0.5   -- a longer frame counts as this much: a stall isn't silence
 local RELEASE_REQUEST = 50    -- the server's number for a release, in its errors
@@ -284,7 +284,6 @@ STAGES.cutscene = function(tRun)
 end
 
 STAGES.pause = function(tRun)
-	-- No need to wait before the end
 	if tRun.bStop or tRun.i >= #tRun.tIds or R.nTime - tRun.nAt >= tRun.nPause then
 		stage(tRun, "pick")
 	end
@@ -313,7 +312,6 @@ local function list()
 	R.tLook = not (bRead and rewardsKnown()) and { nNext = nSettled } or nil
 end
 
--- Waits for the rewards, then sends the list again
 local function look()
 	local t = R.tLook
 	if R.nTime < t.nNext then
@@ -390,7 +388,6 @@ Reserve.OnWorld = function(sEvent)
 	end
 end
 
--- The server's error, from BEAST
 Reserve.OnServerError = function(nCode, sName, nRequest)
 	local tRun = R.tRun
 	if tRun ~= nil and tRun.sStage == "wait" and tonumber(nRequest) == RELEASE_REQUEST then
@@ -398,7 +395,6 @@ Reserve.OnServerError = function(nCode, sName, nRequest)
 	end
 end
 
--- The release cutscene has ended, or was skipped
 Reserve.OnCutsceneOver = function()
 	if R.tRun ~= nil then
 		R.tRun.bCutsceneOver = true
@@ -419,7 +415,6 @@ Reserve.Release = function(sIds, bCutscene, nPause)
 	return true
 end
 
--- fnPause gives the seconds to wait between groups (BEAST's action pause)
 Reserve.Attach = function(oView, fnPause)
 	R.oView = oView
 	local on = game().On

@@ -1,5 +1,3 @@
-// The Group Planner's source (planner.js): asks Lua (rgm.storage.lua, rgm.groups.lua) and gives its answers the planner's
-// shape.
 import { nameOf, reserveNames } from './park.js';
 import { listOf } from './ui.js';
 
@@ -17,9 +15,8 @@ const WARNINGS = { Injury: 'injured', Disease: 'sick', Pregnant: 'pregnant', Old
 // Shoals count fish of any sex and need a health: this release plans none of them
 const plannable = t => !t.any && !t.juveniles;
 
-// env: { engine, translate(text) }
 export function createStorage(env) {
-    const waits = new Map();        // question -> { resolve, reject }
+    const waits = new Map();
     let pause = 1.5;
     let locked = new Set();
 
@@ -58,7 +55,6 @@ export function createStorage(env) {
         async read(id) {
             const t = await ask(`stock ${id}`, 'RGM_Stock', id);
             const shoals = !listOf(t.types).some(plannable);
-            // Why an animal can't be planned, or null
             const outOf = a => (!a.shown ? 'not shown in Storage' : a.listed ? 'listed on the Market' : locked.has(id) ? 'of a species not researched yet' : shoals ? 'in shoals, which aren\'t planned yet'
                 : a.tag === KEEP ? 'tagged Keep' : a.warning ? WARNINGS[a.warning] || 'refused by the game' : null);
             const animals = listOf(t.animals).map(a => ({ id: a.id, name: a.name, female: a.female, stage: a.stage, genes: a.genes, exhibit: false, away: a.listed === true || !a.shown, out: outOf(a) }));

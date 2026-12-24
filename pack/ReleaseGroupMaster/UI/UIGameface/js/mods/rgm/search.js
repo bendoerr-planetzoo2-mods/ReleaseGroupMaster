@@ -93,7 +93,6 @@ export function* search(p, random) {
     yield plan();
 
     function regroup() {
-        // Types too big for the exact way go by swaps now and then
         const swaps = top * 2 > POOL && random() < 0.3;
         const room = swaps ? BIG_POOL : POOL;
         const keep = groups.slice(), pool = [];
@@ -104,7 +103,6 @@ export function* search(p, random) {
         }
         const used = new Set(groups.flatMap(g => g.members));
         const left = p.males.concat(p.females).filter(i => !used.has(i)).sort(p.byScore);
-        // Of the animals left over, the low scores more often
         while (pool.length < room && left.length) pool.push(left.splice(random() < 0.5 ? Math.floor(random() * random() * left.length) : some(left.length, random), 1)[0]);
         shuffle(pool, random);
         const before = worth - p.planWorth(keep);

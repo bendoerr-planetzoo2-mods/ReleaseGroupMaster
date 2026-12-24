@@ -1,4 +1,3 @@
-// The Reserve Release page. The releasing itself is Lua's (rgm.reserve.lua).
 import { counted, createUi, listOf, number, RECHECK_MS, reservesText } from './ui.js';
 
 const CREDITS = 'img/icons/Icon_ConservationCredits.svg';
@@ -14,9 +13,9 @@ export const portraitOf = (species, type) => `img/AnimalThumbnails/Textures/thum
 export function createReserve(env) {
     const ui = createUi(env);
     const { el, add } = ui;
-    let rows = [];          // in the order shown
+    let rows = [];
     let others = [];        // the finished groups this reserve doesn't take: { species, speciesName, typeName, animals, reserves }
-    let note = 'Loading';   // instead of the rows, while there are none
+    let note = 'Loading';
     let run = null;         // { total, at, had, released, credits, stopping } while Lua releases
     let last = null;        // the last run: { total, released, credits, why, unseen }
     let shown = false;
@@ -25,11 +24,9 @@ export function createReserve(env) {
     const picked = () => rows.filter(r => r.picked);
     const free = r => !run && !r.gone;
 
-    // ----- the page, built once and changed in place
     const main = el('RGM_main');
     const left = el('RGM_left BEAST_pane'), right = el('RGM_right');
     const count = el('BEAST_soft RGM_said');
-    // The heading's box picks every group, or none when all are
     const all = ui.tickBox();
     const open = () => rows.filter(r => !r.gone);
     const allOn = () => open().length > 0 && open().every(r => r.picked);
@@ -64,7 +61,6 @@ export function createReserve(env) {
     add(main, left, right);
     env.body.appendChild(main);
 
-    // What both kinds of rows show of a group
     function cells(r, room) {
         const picture = el('RGM_picture');
         picture.style.backgroundImage = `url(/${portraitOf(r.species, r.type)})`;
@@ -94,7 +90,6 @@ export function createReserve(env) {
         });
     }
 
-    // A group for another reserve: no box, no reward
     function otherRow(r) {
         const box = ui.tickBox();
         ui.setClass(box.root, 'RGM_noTick', true);
@@ -170,7 +165,6 @@ export function createReserve(env) {
 
     function release() {
         const p = picked();
-        // The last run's marks go
         for (const r of rows) if (!r.gone) r.state = '';
         run = { total: p.length, at: 0, had: new Set(), released: 0, credits: 0, stopping: false };
         last = null;
@@ -181,7 +175,6 @@ export function createReserve(env) {
         if (cutscene) env.hide();
     }
 
-    // ----- from Lua
     function onGroups(t) {
         if (t.why) {
             note = t.why;

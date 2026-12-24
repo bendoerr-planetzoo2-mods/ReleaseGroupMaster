@@ -1,4 +1,3 @@
-// Entry on the hub page: the Group Planner page, and its button on the Release Groups tab.
 import { createHeader, TAB } from './header.js';
 import { createPlanner } from './planner.js';
 import { createPlannerPage } from './plannerpage.js';

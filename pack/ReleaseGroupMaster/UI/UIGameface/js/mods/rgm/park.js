@@ -1,5 +1,3 @@
-// Entry on the park page: the Reserve Release page and its button in the left toolbar, which shows only in a wildlife
-// reserve.
 import { createReserve } from './reserve.js';
 import { listOf } from './ui.js';
 
@@ -7,13 +5,11 @@ const NAME = 'ReleaseGroupMaster';
 const ICON = 'img/icons/IconReleaseToWild.svg';
 const LABEL = 'Reserve Release';
 
-// The game's name for a text such as "[Animal_Oryx_Gemsbok]", or the ID in words
 export function nameOf(text, id, translate) {
     const t = text ? translate(text) : '';
     return t && t !== text && !/^!.*!$/.test(t) ? t : String(id || '').replace(/[[\]]/g, '').replace(/_/g, ' ').trim();
 }
 
-// The reserves Lua lists (rgm.game.lua), as the player reads them, or null: not known
 export const reserveNames = (list, translate) => (list ? listOf(list).map(t => nameOf(t, String(t).replace('FrontEndMenu_ScenarioName_', ''), translate)) : null);
 
 // env: { engine, document, page (BEAST's), cutscene(), addButton(spec) -> remove, onReserve(fn) (calls

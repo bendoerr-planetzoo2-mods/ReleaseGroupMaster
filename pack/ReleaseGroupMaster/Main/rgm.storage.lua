@@ -89,7 +89,6 @@ local function count(sKey)
 	return tonumber(game().Value(TAB, sKey)) or 0
 end
 
--- Closes the Storage tab's list, with the player's search and filters as they were
 local function closeList()
 	local tList = T.tList
 	if tList ~= nil then
@@ -101,7 +100,6 @@ local function closeList()
 	end
 end
 
--- What tells an animal from others where the permanent ID is missing. fnGene(g): the value of one of GENES
 local function marksOf(sSpecies, sName, nSex, fnGene)
 	local t = { tostring(sSpecies), tostring(sName), string.format("%.0f", tonumber(nSex) or -1) }
 	for _, g in ipairs(GENES) do
@@ -137,7 +135,6 @@ local function readRows()
 	end
 end
 
--- Finds each animal's row. Returns how many have none. tOf: the animals' species
 local function findRows(tIds, tOf, tById, tByMarks)
 	local a, tMarks, tClaims, nNone = api.world.GetWorldAPIs().animals, {}, {}, 0
 	for _, sId in ipairs(tIds) do
@@ -181,7 +178,6 @@ local function waited()
 	return T.nTime - T.tJob.nAt >= STEP_S
 end
 
--- Every species that release groups can be made of
 local function allSpecies()
 	if T.tSpecies == nil then
 		local t = createData("animals")
@@ -233,7 +229,6 @@ STAGES.start = function(tJob)
 	stage(tJob, bNew and "tags" or "animals")
 end
 
--- The species with an animal in storage that isn't on the Market
 local function answerSpecies(tJob)
 	local tHas, tList = {}, {}
 	for _, sId in ipairs(tJob.tIds) do
@@ -537,7 +532,6 @@ Storage.Tick = function(oMode, bBusy)
 	end
 end
 
--- The tab closes, and the page with it: no empty group stays behind
 Storage.OnLeave = function()
 	local tJob = T.tJob
 	T.tJob, T.tNext = nil, nil
@@ -554,7 +548,6 @@ Storage.Attach = function(oView, fnPause)
 	local function ask(sSpecies)
 		local tJob = { oView = oView, sSpecies = sSpecies, nPause = fnPause and fnPause() or nil }
 		stage(tJob, "start")
-		-- An empty group is deleted before anything else
 		if Storage.Checking() then
 			T.tNext = tJob
 		else

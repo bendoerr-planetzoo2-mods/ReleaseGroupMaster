@@ -1,5 +1,3 @@
-// The best plan for one species, by the way that fits it: exactly where that can be done, else by the
-// search. And the time it may take: in slices, so the page keeps drawing.
 import { exact } from './exact.js';
 import { matchable, matching } from './matching.js';
 import { search } from './search.js';
@@ -30,7 +28,6 @@ export function* planSteps(p, random) {
     return yield* search(p, random);
 }
 
-// Take steps for ms of work. env: { now() }. Returns { plan, done }
 function work(steps, ms, env, last) {
     const start = env.now();
     let plan = last;
@@ -42,7 +39,6 @@ function work(steps, ms, env, last) {
     return { plan, done: false };
 }
 
-// The plan at once, for tests
 export const planNow = (p, random, env, ms = LIMIT_MS) => work(planSteps(p, random), ms, env, null).plan;
 
 // The plan in slices: sliceMs of work, then restMs for the page. done(plan) comes once, unless the

@@ -67,7 +67,6 @@ local function answer(tJob, bOk, sWhy, bUnsure)
 	pcall(tJob.oView.TriggerEventAtNextAdvance, tJob.oView, "RGM_Made", { key = tJob.sKey, ok = bOk, id = o and o.sMade, why = sWhy, unsure = bUnsure })
 end
 
--- Delete what was made, then answer
 local function failed(tJob, sWhy)
 	local o = tJob.tOwn
 	if o == nil or o.sId == nil or tJob.sStage == "delete" then
@@ -81,7 +80,6 @@ local function failed(tJob, sWhy)
 	end
 end
 
--- Whether the group is still the selected one. If not, it ends here
 local function mine(tJob)
 	if wild():GetSelectedHUBReleaseGroup() == tJob.tOwn.sId then
 		return true
@@ -166,7 +164,6 @@ STAGES.delete = function(tJob, _, bLate)
 	end
 end
 
--- Every frame of the Release Groups tab
 Groups.Tick = function(oMode)
 	local bOk, nNow = pcall(api.time.GetTotalTimeUnscaled)
 	nNow = bOk and tonumber(nNow) or 0
@@ -186,7 +183,6 @@ Groups.Tick = function(oMode)
 	end
 end
 
--- The player leaves the tab: delete a group that isn't finished
 Groups.OnLeave = function()
 	local tJob = G.tJob
 	if tJob == nil then
@@ -204,7 +200,6 @@ Groups.OnLeave = function()
 	answer(tJob, false, "The Release Groups tab was closed")
 end
 
--- The server's error, from BEAST
 Groups.OnServerError = function(nCode, sName, nRequest)
 	local tJob = G.tJob
 	if tJob ~= nil and tJob.sStage == "finalize" and tonumber(nRequest) == FINALIZE then
