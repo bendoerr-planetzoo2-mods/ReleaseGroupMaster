@@ -1,5 +1,4 @@
-// The Group Planner page: the species on the left, the release groups proposed in the middle, the cart on
-// the right. planner.js does the work. No game imports, so Node tests it.
+// The Group Planner page. planner.js does the work.
 import { counted, createUi, levelOf, number, RECHECK_MS, reservesText } from './ui.js';
 import { textEm } from './text.js';
 

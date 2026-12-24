@@ -1,6 +1,5 @@
-// Release Group Master on BEAST's park page: the Reserve Release page and its button in the left
-// toolbar, which shows only in a wildlife reserve. BEAST calls start(mod) once. install takes all it
-// needs, so Node tests it.
+// Entry on the park page: the Reserve Release page and its button in the left toolbar, which shows only in a wildlife
+// reserve.
 import { createReserve } from './reserve.js';
 import { listOf } from './ui.js';
 

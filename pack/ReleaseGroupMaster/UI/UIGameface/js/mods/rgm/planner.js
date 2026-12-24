@@ -1,5 +1,5 @@
-// The Group Planner's work: read each species' stored animals, plan its groups, keep the cart, and have
-// the groups in it made. The page (plannerpage.js) draws it. No game imports, so Node tests it.
+// The Group Planner's work: read each species' stored animals, plan its groups, keep the cart, and have the groups in it
+// made. The page (plannerpage.js) draws it.
 import { createProblem } from './model.js';
 import { planInSlices, randomOf } from './plan.js';
 import { shownScore } from './score.js';
