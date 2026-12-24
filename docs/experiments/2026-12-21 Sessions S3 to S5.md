@@ -145,20 +145,23 @@ The members were the planned ones, and the game marked every group "Ready for Re
 | Each row's ID (207 rows caught) | 127 permanent IDs, 6 of exhibit animals, and 74 numbers of the open zoo (type 0) |
 | `EntityIDToAnimalGUID` for those numbers, on this screen | An empty text for all 62 asked |
 | `bForSale` of the 77 animals without a row by permanent ID | True for 63. No row in storage had a timer, so none was listed |
-| Those 77 matched by species, name, sex and four genes | 75 fit one row, none fits two. The rows of the other 2 weren't caught |
+| Those 77 matched by species, name, sex and four genes | 75 fit one row each, all different. For 8 of those rows the ID wasn't caught. The rows of the other 2 animals weren't caught |
 
 9.2. **Two faults:** the 14 that weren't "for sale" were waited for in vain, which stopped the whole Planner. The other 63 were left out as listed, though they aren't. S8 missed both, because after a fresh start every row had a permanent ID.
 
-9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: each of the 187 animals whose row was caught matches one row, 112 by permanent ID and 75 by its marks, and none counts as listed. The 75 have no ID to hold the match against; no two of the rows look alike.
+9.3. **The fix** (spec 3.4c to 3.4e), run on these real rows outside the game: each of the 187 animals whose row was caught with its ID matches one row, 120 by permanent ID and 67 by its marks, and none counts as listed. The 67 have no ID to hold the match against; no two rows in storage look alike, whether the game offers the animal for release or not.
 
 9.4. **Seen in the game**, in one start with the fixed build:
 
 | Tried | Result |
 |---|---|
-| The Planner right after starting the game | 204 animals, 15 groups. Every row had a permanent ID, so this doesn't test the fix |
-| A Cape buffalo without a tag sent to the zoo and back to storage. More animals went from the zoo to storage meanwhile | The nine newest rows give numbers of the open zoo |
-| The Planner after that | It plans: 211 animals, 18 groups. The buffalo is in one of them, and 4 other buffalo are left out as tagged Keep |
+| The Planner right after starting the game | 15 groups, from a list of 204 animals. Storage shows 215. Every row had a permanent ID, so this doesn't test the fix |
+| A Cape buffalo without a tag sent to the zoo and back to storage. More animals went from the zoo to storage meanwhile | Nine new rows, all with numbers of the open zoo: 2 Cape buffalo, 3 gemsbok, 3 black rhinos and a gazelle |
+| The Planner after that | 18 groups, from a list of 211 animals. The buffalo is in one of them. Storage shows 222, so both counts rose by 7 and no new animal is missing: the buffalo had been counted before, and so had one black rhino, or one left |
 | Forming the group with that buffalo | Formed. The game shows it as "Ready for Release" |
 | Quitting | Clean, and the zoo was saved |
 
-9.5. **Not checked:** whether the game called that buffalo for sale. So it is still open whether the server accepts a group with an animal that is wrongly called for sale.
+9.5. **Not checked in the game:**
+
+- Whether the game called that buffalo for sale. So it is still open whether the server accepts a group with an animal that is wrongly called for sale.
+- A Keep tag on a row with a number of the open zoo: none of the nine had one, and the 4 buffalo left out as tagged Keep had permanent IDs. Outside the game (9.3), 8 of the 67 were tagged Keep, and all 8 were read as Keep.
