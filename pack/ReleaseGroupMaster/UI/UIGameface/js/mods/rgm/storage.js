@@ -1,5 +1,5 @@
-// The Group Planner's source (planner.js): asks Lua (rgm.storage.lua, rgm.groups.lua) and gives its answers
-// the planner's shape. No game imports, so Node tests it.
+// The Group Planner's source (planner.js): asks Lua (rgm.storage.lua, rgm.groups.lua) and gives its answers the planner's
+// shape.
 import { nameOf, reserveNames } from './park.js';
 import { listOf } from './ui.js';
 

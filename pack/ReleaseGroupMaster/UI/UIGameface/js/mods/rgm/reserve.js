@@ -1,5 +1,4 @@
-// The Reserve Release page: the finished groups this reserve takes, which ones to release, and how the
-// release goes. The releasing itself is Lua's (rgm.reserve.lua). No game imports, so Node tests it.
+// The Reserve Release page. The releasing itself is Lua's (rgm.reserve.lua).
 import { counted, createUi, listOf, number, RECHECK_MS, reservesText } from './ui.js';
 
 const CREDITS = 'img/icons/Icon_ConservationCredits.svg';

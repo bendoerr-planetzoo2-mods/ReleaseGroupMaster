@@ -1,6 +1,5 @@
-// The pieces the pages are made of, in the game's look, on BEAST's shared classes (fieldkit.css).
-// After Zoo Breeding Master's, and the check box after Trade Center Master's. No game imports, so Node
-// tests it.
+// The pieces the pages are made of, in the game's look, on BEAST's shared classes (fieldkit.css). After Zoo Breeding
+// Master's, and the check box after Trade Center Master's.
 import { fitTextEm, textEm } from './text.js';
 
 export const RECHECK_MS = [0, 60, 250, 800];    // the game lays a new box out later: measure again then

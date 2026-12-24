@@ -1,5 +1,4 @@
-// Release Group Master on BEAST's hub page: the Group Planner page, and its button on the Release Groups tab.
-// BEAST calls start(mod) once. install takes all it needs, so Node tests it.
+// Entry on the hub page: the Group Planner page, and its button on the Release Groups tab.
 import { createHeader, TAB } from './header.js';
 import { createPlanner } from './planner.js';
 import { createPlannerPage } from './plannerpage.js';
