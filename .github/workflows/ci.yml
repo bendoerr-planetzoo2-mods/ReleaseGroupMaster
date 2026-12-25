@@ -97,3 +97,19 @@ jobs:
           if [ "$code" -eq 0 ] && [ "$n" -eq 0 ]; then echo "no page code yet"; exit 0; fi
           test "$n" -gt 0
           node --test "tests/**/*.test.mjs"
+
+  # Builds the pack on Windows once the tests pass. A push to main also publishes it as a
+  # pre-release, v<version>.<yymmddhhmmss>; the version in the game is unchanged.
+  pack:
+    needs: [lua, node]
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    # @main, not a SHA: the builder lives in BEAST, and the tests already run against BEAST main.
+    uses: bendoerr-planetzoo2-mods/BEAST/.github/workflows/pack.yml@main
+    with:
+      packs: pack/ReleaseGroupMaster
+      main-pack: ReleaseGroupMaster
+      display-name: Release Group Master
+      mode: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'test' || 'none' }}
