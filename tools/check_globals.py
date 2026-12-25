@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 ALLOWED_GLOBALS = {"_G", "module"}
-UNNAMED = "(unnamed: the function has over 256 constants)"
+UNNAMED = "(unnamed: _ENV[k], or a name past the function's 256th constant)"
 
 
 def unsafe_globals(listing):
@@ -36,7 +36,7 @@ def unsafe_globals(listing):
             if not op:
                 continue
 
-            # Past a function's 256th constant, the name is loaded into a register and not listed.
+            # A register key lists no name: _ENV[k], or a name past the function's 256th constant.
             key = {"GETTABUP": 2, "SETTABUP": 1}.get(op[1])
             if key is not None and "; _ENV" in line and int(op[2].split()[key]) >= 0:
                 unsafe.add(UNNAMED)
