@@ -25,6 +25,28 @@ LATE_G = """local M = module(...)
 local g = _G
 """
 
+LOCAL_MODULE = """local global = _G
+local module = global.module
+local M = module(...)
+local g = _G
+"""
+
+NOT_GLOBALS = """local global = _G
+local M = global.module(...)
+local e = _ENV
+local t = {x = 1}
+M.f = function(k) return t.x, t[k], e end
+"""
+
+DYNAMIC = """local global = _G
+local M = global.module(...)
+M.f = function(k) return _ENV[k] end
+"""
+
+MANY_CONSTANTS = ("local global = _G\nlocal M = global.module(...)\nlocal t = {\n"
+                  + "".join(f'  "k{i}",\n' for i in range(300)) + "}\n")
+UNNAMED = ["(unnamed: _ENV[k], or a name past the function's 256th constant)"]
+
 
 def run(luac, text):
     d = tempfile.mkdtemp()
@@ -46,6 +68,11 @@ def main():
     expect(run(luac, CLEAN) == [], "a clean file passes")
     expect(run(luac, PLANTED) == ["os", "print"], "planted bare globals are caught: " + ", ".join(run(luac, PLANTED)))
     expect(run(luac, LATE_G) == ["_G"], "_G after module(...) is caught")
+    expect(run(luac, LOCAL_MODULE) == ["_G"], "_G after module(...) is caught when module came through a local")
+    expect(run(luac, NOT_GLOBALS) == [], "_ENV itself and an upvalue table are not globals")
+    expect(run(luac, MANY_CONSTANTS + "print(t)\n") == UNNAMED, "a global read past 256 constants is caught")
+    expect(run(luac, MANY_CONSTANTS + "x = t\n") == UNNAMED, "a global written past 256 constants is caught")
+    expect(run(luac, DYNAMIC) == UNNAMED, "_ENV indexed by a variable is caught")
     print("all passed" if failures == 0 else f"{failures} failed")
     return 1 if failures else 0
 

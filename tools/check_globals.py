@@ -16,34 +16,42 @@ import subprocess
 import sys
 
 ALLOWED_GLOBALS = {"_G", "module"}
+UNNAMED = "(unnamed: _ENV[k], or a name past the function's 256th constant)"
 
 
 def unsafe_globals(listing):
-    """Bare global names in a `luac -l` listing that are nil in the game.
+    """Return the global names in a `luac -l` listing that are nil in the game.
 
-    After module(...) a file's bare names resolve in the module table, not _G.
-    So _G and module are safe only in the main chunk before
-    the module(...) call; every other bare name, and those two after the call
-    or inside any function (functions run after it), is unsafe. A file with no
-    module(...) call keeps the plain rule: only _G and module."""
+    After module(...), global names resolve in the module's table, not in _G.
+    Only _G and module are safe, and only in the main chunk before that call.
+    """
     unsafe = set()
+
     for section in re.split(r"^(?=(?:main|function) <)", listing, flags=re.M):
-        is_main = section.startswith("main <")
-        before = is_main
+        allowed = ALLOWED_GLOBALS if section.startswith("main <") else set()
         module_fetched = False
+
         for line in section.splitlines():
-            op = re.match(r"\s*\d+\s+\[\d+\]\s+(\w+)", line)
+            op = re.match(r"\s*\d+\s+\[\d+\]\s+(\w+)\s+([-\d ]+)", line)
             if not op:
                 continue
+
+            # A register key lists no name: _ENV[k], or a name past the function's 256th constant.
+            key = {"GETTABUP": 2, "SETTABUP": 1}.get(op[1])
+            if key is not None and "; _ENV" in line and int(op[2].split()[key]) >= 0:
+                unsafe.add(UNNAMED)
+                continue
+
             name = re.search(r'; _ENV "([A-Za-z_][A-Za-z0-9_]*)"', line)
-            if name:
-                if not (before and name.group(1) in ALLOWED_GLOBALS):
-                    unsafe.add(name.group(1))
-                if is_main and before and name.group(1) == "module":
-                    module_fetched = True
-            elif op.group(1) == "CALL" and module_fetched:
-                before = False
-                module_fetched = False
+            if name and name[1] not in allowed:
+                unsafe.add(name[1])
+            elif name and name[1] == "module":
+                module_fetched = True
+            elif allowed and op[1] == "GETTABLE" and line.endswith('; "module"'):
+                module_fetched = True  # local module = global.module
+            elif op[1] == "CALL" and module_fetched:
+                allowed = set()  # module(...) has run
+
     return unsafe
 
 
