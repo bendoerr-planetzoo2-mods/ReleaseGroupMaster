@@ -10,8 +10,8 @@
   <a href="#install">Install</a> ·
   <a href="#if-something-looks-wrong">Something wrong?</a> ·
   <a href="#faq">FAQ</a> ·
-  <a href="#how-ai-is-used-here">AI use</a> ·
-  <a href="#for-developers">For developers</a>
+  <a href="#for-developers">For developers</a> ·
+  <a href="#ai-disclosure">AI disclosure</a>
 </p>
 
 A Planet Zoo 2 mod that puts release groups together for you and releases them in a few clicks.
@@ -63,18 +63,6 @@ How it finds the plan depends on the herd:
 **Not enough free slots?** Every release group takes a slot. If a plan has more groups than you have free slots, the mod plans again for the slots you have, and bigger groups win. **All species** shares the slots among your species, and a single species' page plans as if it had them all. With two free slots, the wildebeest above go in two groups of four, mixed or all female.
 
 It's the same kind of puzzle as arranging kidney swaps between donors and patients, and the mod uses methods from that field. The [spec](docs/2026-12-21%20Release%20Group%20Master%20spec.md#3b-the-plan-the-optimizer) has the math, the tests and the sources.
-
-## How AI is used here
-
-**AI wrote most of the code and documentation in Release Group Master. I directed all of it.**
-
-I've been a software engineer for 20 years, and software craftsmanship is what I've built my name on. I won't put that name on anything that doesn't meet the standards I've held my whole career. That includes Release Group Master.
-
-So no, it isn't vibe coded. Vibe coding tends to chase one thing, "it works", at the cost of everything else. I hold Release Group Master to four: it has to work, perform well, be good to use and be maintainable.
-
-I work with AI the way a principal engineer works with junior engineers. I'm involved in every part of the project: I set the direction, make the calls and decide when something is good enough. I leave the typing to the AI, and it's very fast at it.
-
-If the past year of AI has taught me anything, it's that the value of my work is in the outcome, and for me the outcome is more than "it works".
 
 ## Install
 
@@ -162,6 +150,36 @@ failed=0; for f in tests/lua/test_*.lua; do lua5.3 "$f" || { echo "FAILED $f"; f
 node --test "tests/**/*.test.mjs"
 ```
 
-## Credits
+---
 
-[ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) says who did what. [MIT licence](LICENSE). Release Group Master is unofficial and isn't affiliated with Frontier Developments.
+## AI Disclosure
+
+### What AI costs the planet
+
+Planet Zoo 2 is a game that encourages conservation, and I use AI to make mods for it. AI runs in data centers that use a lot of electricity and water. Much of that electricity still comes from [burning fossil fuels](https://www.iea.org/reports/energy-and-ai/energy-supply-for-ai). That's bad for the climate and it's bad for animals. If that's why you don't like seeing AI in a Planet Zoo mod, I get it, and I think it's a fair reason to skip this one.
+
+I still use AI, and I don't know what my share of the damage is. In December 2026 I started donating $100 a month to the [Renewable Energy Wildlife Institute](https://rewi.org). They fund and do research on building wind and solar without hurting wildlife, like stopping turbines when eagles or bats are near. I don't think a donation cancels anything out. It just seemed like the right place to start.
+
+If you want to help too:
+
+- **Go to a local hearing.** It's free. Clean energy projects often need local approval, and the folks who support them often don't show up.
+- **Support a group that gets folks there.** [Greenlight America](https://www.greenlightamerica.org) does this across the US. A local group is great too.
+- **Help protect wildlife near wind and solar.** [Donate to REWI](https://rewi.org/get-involved/donate/).
+
+### How AI is used here
+
+**AI wrote most of the code and documentation in Release Group Master. I directed all of it.**
+
+I've been a software engineer for 20 years, and software craftsmanship is what I've built my name on. I won't put that name on anything that doesn't meet the standards I've held my whole career. That includes Release Group Master.
+
+So no, it isn't vibe coded. Vibe coding tends to chase one thing, "it works", at the cost of everything else. I hold Release Group Master to four: it has to work, perform well, be good to use and be maintainable.
+
+I work with AI the way a principal engineer works with junior engineers. I'm involved in every part of the project: I set the direction, make the calls and decide when something is good enough. I leave the typing to the AI, and it's very fast at it.
+
+If the past year of AI has taught me anything, it's that the value of my work is in the outcome, and for me the outcome is more than "it works".
+
+## License
+
+[MIT license](LICENSE) · [Acknowledgments](ACKNOWLEDGMENTS.md)
+
+Release Group Master is unofficial and isn't affiliated with Frontier Developments.
