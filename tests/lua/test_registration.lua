@@ -38,7 +38,7 @@ check(#tMods == 1, "one mod added")
 local tMod = tMods[1] or {}
 check(tMod.name == "ReleaseGroupMaster", "its name")
 check(string.find(tostring(tMod.version), "^%d+%.%d+%.%d+$") ~= nil, "its version is x.y.z")
-check(tMod.needsBEAST == "0.1", "it needs BEAST 0.1")
+check(tMod.needsBEAST == "1.0", "it needs BEAST 1.0")
 
 check(package.loaded["RGM.Reserve"] == nil, "registering loads no module")
 local tCalls, fnPause = {}, nil
