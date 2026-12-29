@@ -12,6 +12,7 @@ The logo is called the Open Gate: three animals in an open enclosure, with an ar
 | [rgm-wordmark-text.svg](rgm-wordmark-text.svg) | Editing the wordmark. The letters are live text and need Montserrat and Inter installed |
 | [rgm-icon.svg](rgm-icon.svg) | Small square spots: an avatar, a favicon, an app icon |
 | [rgm-icon-transparent.svg](rgm-icon-transparent.svg) | The icon on a dark background of your own |
+| [nexus/](nexus) | The headings on the mod's Nexus page. The page loads them, and some of [docs/images](../images), from `main`: don't rename or move them |
 
 ## Colours
 
