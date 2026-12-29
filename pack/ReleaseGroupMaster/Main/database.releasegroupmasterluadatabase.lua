@@ -31,7 +31,7 @@ local BEASTEntry = {
 		handle = add({
 			name       = "ReleaseGroupMaster",
 			version    = "0.1.0",
-			needsBEAST = "0.1",
+			needsBEAST = "1.0",
 			overlay    = "ReleaseGroupMaster/UI/ReleaseGroupMasterUI",
 			park       = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/park.js" } },
 			hub        = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/hub.js" } },
