@@ -30,7 +30,7 @@ local BEASTEntry = {
 		end
 		handle = add({
 			name       = "ReleaseGroupMaster",
-			version    = "0.1.0",
+			version    = "1.0.0",
 			needsBEAST = "1.0",
 			overlay    = "ReleaseGroupMaster/UI/ReleaseGroupMasterUI",
 			park       = { css = { "css/mods/rgm.css" }, scripts = { "js/mods/rgm/park.js" } },
