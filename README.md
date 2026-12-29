@@ -96,6 +96,10 @@ It works only in an online Franchise.
 - **"… empty group is still on the Release Groups tab".** Delete that group on the tab.
 - **Found a bug?** You can also [open an issue](https://github.com/bendoerr-planetzoo2-mods/ReleaseGroupMaster/issues) or talk to me on [Discord](https://discord.gg/xZvnJqwAX9).
 
+## Maintenance Commitment
+
+I am committing to maintain BEAST and its four mods for a minimum of 12 months (all of 2027), even if I stop playing. That means I'll make sure they continue to work with each game release, and I'll address issues and help troubleshoot.
+
 ## FAQ
 
 **Can I undo a group or a release?**<br>
