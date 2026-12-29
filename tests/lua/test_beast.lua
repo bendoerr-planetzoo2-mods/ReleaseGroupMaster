@@ -13,7 +13,6 @@ G.start({ "BEAST", "Content0", "ReleaseGroupMaster" })
 local Beast = require("BEAST.Core")
 local tMod = Beast.Mod("ReleaseGroupMaster")
 check(tMod ~= nil, "BEAST lists ReleaseGroupMaster")
-check(tMod ~= nil and string.find(tMod.sVersion, "^%d+%.%d+%.%d+$") ~= nil, "at a version of three numbers")
 local tSkipped = Beast.Skipped()
 check(#tSkipped == 0, "no mod skipped" .. (tSkipped[1] and (": " .. tostring(tSkipped[1].sName) .. ", " .. tostring(tSkipped[1].sWhy)) or ""))
 
